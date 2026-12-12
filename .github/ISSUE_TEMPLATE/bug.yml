@@ -1,0 +1,21 @@
+name: Bug
+description: خطأ برمجي أو مخالفة لقواعد العمل في StoreManagement
+labels: ["bug"]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: إيه اللي حصل؟ وإيه المتوقع؟
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: خطوات إعادة إنتاج المشكلة (Endpoint + Request Body + Role)
+    validations:
+      required: true
+  - type: input
+    id: module
+    attributes:
+      label: الملف أو الـ Module المتأثر
+      placeholder: Features/Sales/SalesService.cs

@@ -1,0 +1,46 @@
+## [Visual Studio / .NET]
+.vs/
+*.user
+*.userosscache
+*.sln.docstates
+*.suo
+
+# Build results
+[Dd]ebug/
+[Dd]ebugPublic/
+[Rr]elease/
+[Rr]eleases/
+x64/
+x86/
+[Ww][Ii][Nn]32/
+[Aa][Rr][Mm]/
+[Aa][Rr][Mm]64/
+bld/
+[Bb]in/
+[Oo]bj/
+[Ll]og/
+[Ll]ogs/
+
+# NuGet / Packages
+*.nupkg
+*.snupkg
+**/[Pp]ackages/*
+!**/[Pp]ackages/build/
+project.lock.json
+project.fragment.lock.json
+artifacts/
+
+# Secrets & local overrides (NEVER commit secrets or real connection strings)
+appsettings.Local.json
+appsettings.*.local.json
+*.pfx
+*.key
+.env
+.env.*
+
+# Rider / VS Code / OS
+.idea/
+.vscode/
+*.swp
+Thumbs.db
+.DS_Store

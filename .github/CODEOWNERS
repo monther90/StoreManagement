@@ -1,0 +1,7 @@
+# غيّر هذا السطر فقط إذا تغيّر مالك المراجعة الأساسي
+# وجود * @monther90 مع تفعيل "Require review from Code Owners" يعني أن موافقة @monther90 إلزامية لأي PR
+* @monther90
+
+# أسماء أعضاء الفريق (فعّل السطر وأضف الـ GitHub username الحقيقي عند إضافتهم للريبو)
+# /StoreManagement/Features/Sales/       @ali-github-username @monther90
+# /StoreManagement/Features/Purchases/   @mohamed-github-username @monther90
