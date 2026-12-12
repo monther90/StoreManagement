@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>إنشاء حساب مستخدم — StoreManagement</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span>StoreManagement</span>
+      <span class="tag">Admin Only</span>
+    </div>
+    <nav>
+      <a href="dashboard.html">لوحة التحكم</a>
+      <a href="login.html">تسجيل الدخول</a>
+      <button id="logoutBtn" class="btn-ghost" type="button" style="display:none;">خروج</button>
+    </nav>
+  </header>
+
+  <main class="auth-wrapper">
+    <section class="card">
+      <h1>تسجيل مستخدم جديد</h1>
+      <p class="subtitle">إنشاء حساب <strong>Admin</strong> أو <strong>Manager</strong> (يتطلب تسجيل دخول Admin).</p>
+
+      <div id="alertBox" class="alert"></div>
+
+      <form id="registerForm">
+        <div class="form-group">
+          <label for="displayName">الاسم الظاهر (Display Name)</label>
+          <input id="displayName" type="text" placeholder="علي حسن" maxlength="100" required />
+        </div>
+
+        <div class="form-group">
+          <label for="userName">اسم المستخدم (UserName)</label>
+          <input id="userName" type="text" placeholder="ali" maxlength="50" required />
+        </div>
+
+        <div class="form-group">
+          <label for="email">البريد الإلكتروني</label>
+          <input id="email" type="email" placeholder="ali@store.local" maxlength="150" required />
+        </div>
+
+        <div class="form-group">
+          <label for="role">الصلاحية (Role)</label>
+          <select id="role" required>
+            <option value="Manager">Manager (عمليات البيع والشراء والمرتجعات)</option>
+            <option value="Admin">Admin (صلاحيات كاملة)</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="password">كلمة المرور (8 أحرف على الأقل، تحتوي حرف كبير وصغير ورقم)</label>
+          <input id="password" type="password" placeholder="Manager@12345" minlength="8" required />
+        </div>
+
+        <button id="submitBtn" class="btn btn-primary" type="submit">إنشاء الحساب</button>
+      </form>
+
+      <div class="helper-box">
+        <strong>مسار الـ API المستخدم:</strong> <code>POST /api/auth/register</code><br />
+        لو مش مسجل دخول كـ Admin، السيرفر هيرد بـ <code>401 Unauthorized</code> أو <code>403 Forbidden</code>.
+      </div>
+    </section>
+  </main>
+
+  <script type="module">
+    import { apiRequest, clearAuthSession, getStoredUser, getToken } from "./js/api.js";
+
+    const alertBox = document.getElementById("alertBox");
+    const logoutBtn = document.getElementById("logoutBtn");
+    const submitBtn = document.getElementById("submitBtn");
+    const form = document.getElementById("registerForm");
+
+    const token = getToken();
+    const currentUser = getStoredUser();
+
+    if (token) {
+      logoutBtn.style.display = "inline-block";
+      logoutBtn.addEventListener("click", () => {
+        clearAuthSession();
+        window.location.href = "login.html";
+      });
+    }
+
+    if (!token) {
+      alertBox.className = "alert alert-error show";
+      alertBox.innerHTML = 'يجب تسجيل الدخول بحساب <strong>Admin</strong> أولاً من <a href="login.html">صفحة الدخول</a>.';
+    } else if (currentUser && currentUser.role !== "Admin") {
+      alertBox.className = "alert alert-error show";
+      alertBox.textContent = `حسابك الحالي (${currentUser.role}) لا يملك صلاحية Admin لإنشاء مستخدمين.`;
+    }
+
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      alertBox.className = "alert";
+      alertBox.textContent = "";
+      submitBtn.disabled = true;
+      submitBtn.textContent = "جاري الإنشاء...";
+
+      try {
+        const payload = {
+          displayName: document.getElementById("displayName").value.trim(),
+          userName: document.getElementById("userName").value.trim(),
+          email: document.getElementById("email").value.trim(),
+          role: document.getElementById("role").value,
+          password: document.getElementById("password").value,
+        };
+
+        const created = await apiRequest("/api/auth/register", {
+          method: "POST",
+          body: JSON.stringify(payload),
+        });
+
+        alertBox.className = "alert alert-success show";
+        alertBox.textContent = `تم إنشاء المستخدم "${created.userName}" بصلاحية (${created.role}) بنجاح!`;
+        form.reset();
+      } catch (err) {
+        alertBox.className = "alert alert-error show";
+        if (err.status === 401) {
+          alertBox.textContent = "غير مصرح (401): سجل دخول أولاً بحساب Admin.";
+        } else if (err.status === 403) {
+          alertBox.textContent = "ممنوع (403): هذه العملية مسموحة للـ Admin فقط.";
+        } else {
+          alertBox.textContent = err.message || "تعذر إنشاء المستخدم.";
+        }
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.textContent = "إنشاء الحساب";
+      }
+    });
+  </script>
+</body>
+</html>

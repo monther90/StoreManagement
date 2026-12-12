@@ -647,12 +647,13 @@ Apply SOLID as a practical design guide:
 -   **DIP:** high-level business logic depends on abstractions, while
     Infrastructure provides implementations.
 
-Do not create an interface for every class. Do not add a generic
-repository automatically just to claim SOLID compliance. Use EF Core
-directly behind appropriate Application-facing abstractions where that
-is simpler and clearer. Avoid introducing MediatR, microservices, or
-extra patterns unless the team can explain the concrete problem they
-solve.
+Do not create an interface for every class. For V1 team alignment, the project
+uses a focused `IGenericRepository<T>` + `IUnitOfWork` abstraction over EF Core
+(`AppDbContext`) with explicit transaction management (`BeginTransactionAsync`,
+`CommitTransactionAsync`, `RollbackTransactionAsync`) and SQL-level concurrency
+and `CHECK` constraints so atomic stock updates remain strictly enforced. Avoid
+introducing MediatR, microservices, or extra patterns unless the team can
+explain the concrete problem they solve.
 
 # 9. Data integrity and transaction requirements
 
@@ -735,30 +736,37 @@ Recommended implementation sequence:
 Each module should have clear ownership, but database and API contracts
 must be reviewed together to avoid incompatible assumptions.
 
-# 13. Decisions to finalize before database migrations
+# 13. Decisions finalized before database migrations (V1.1 Confirmed)
 
-The business scope is established, but the team must explicitly agree on
-these implementation details before generating the final production
-migrations:
+The team finalized the following implementation details for V1:
 
--   Exact decimal precision/scale for quantities, unit prices, costs,
-    and totals.
--   Whether product quantities can be fractional or must be whole
-    numbers.
--   Invoice numbering format and whether numbering resets by year.
--   Exact role access matrix for Admin versus Manager.
--   Whether document cancellation is available to both roles or Admin
-    only.
--   Whether returns are accepted only when goods are sellable (the
-    current V1 assumption).
--   Required/optional fields and maximum lengths for names,
-    descriptions, notes, and invoice numbers.
--   Whether a refresh-token flow is needed; it is not mandatory for the
-    basic JWT login flow.
--   The exact reporting date filters and summary fields.
+-   **Project & Solution Naming:** `StoreManagement` (`StoreManagement.slnx`,
+    single ASP.NET Core Web API project organized into modular folders
+    `Domain`, `Data`, `DTOs`, `Features`, `Controllers`, `Common`).
+-   **Database:** SQL Server LocalDB (`(localdb)\mssqllocaldb`).
+-   **Data Access Pattern:** `IGenericRepository<T>` + `IUnitOfWork` over EF
+    Core `AppDbContext` with explicit DB transactions and
+    `Products.RowVersion` concurrency token.
+-   **Quantities & Precision:** All quantities (`Quantity`, `CurrentStock`,
+    `MinimumStockLevel`, `QuantityIn/Out`, `BalanceAfter`) are whole integers
+    (`int`); prices/totals/COGS use `decimal(18,2)`; unit costs and
+    `AverageCost` use `decimal(18,4)`.
+-   **Document Workflow & Numbering:** No `Draft` state; documents confirm
+    immediately (`Confirmed`). Yearly reset numbering format:
+    `SAL-YYYY-NNNNN`, `PUR-YYYY-NNNNN`, `OPN-YYYY-NNNNN`, `SRT-YYYY-NNNNN`,
+    `PRT-YYYY-NNNNN`.
+-   **Cancellation Policy:** Allowed for `Sales` and `Purchases` only
+    (Admin-only). Purchase cancellation verifies `CurrentStock >= PurchaseQty`
+    and reverses Moving Weighted Average safely.
+-   **Authentication & Roles:** ASP.NET Core Identity + JWT Bearer REST
+    endpoints (no Razor Identity Views). `Admin` has full access; `Manager`
+    handles daily Sales, Purchases, and Returns operations only.
+-   **Returns Policy:** Sales returns assume returned goods are sellable.
+-   **Visual ERD Reference:** Frozen schema diagram stored in
+    `docs/ERD_V1.png`.
 
-These details should be decided once and reflected in entity
-configuration, validation, migrations, tests, and OpenAPI DTOs.
+These decisions are reflected in entity configuration, validation,
+migrations, tests, and OpenAPI DTOs.
 
 # 14. Change control
 

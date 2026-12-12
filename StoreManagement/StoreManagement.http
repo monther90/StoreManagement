@@ -1,6 +1,32 @@
 @StoreManagement_HostAddress = http://localhost:5121
 
+### Health Check
 GET {{StoreManagement_HostAddress}}/api/health
 Accept: application/json
 
-###
+### Login (get JWT token)
+# @name login
+POST {{StoreManagement_HostAddress}}/api/auth/login
+Content-Type: application/json
+
+{
+  "emailOrUsername": "admin",
+  "password": "REPLACE_WITH_USER_SECRET_PASSWORD"
+}
+
+### Get Current Authenticated User
+GET {{StoreManagement_HostAddress}}/api/auth/me
+Authorization: Bearer {{login.response.body.accessToken}}
+
+### Register a Manager (Admin only)
+POST {{StoreManagement_HostAddress}}/api/auth/register
+Authorization: Bearer {{login.response.body.accessToken}}
+Content-Type: application/json
+
+{
+  "userName": "ali",
+  "email": "ali@store.local",
+  "displayName": "Ali Manager",
+  "password": "Manager@12345",
+  "role": "Manager"
+}

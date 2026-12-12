@@ -14,6 +14,14 @@
 
 ---
 
+## 🗄️ مخطط قاعدة البيانات النهائي (Final V1 ERD)
+
+![StoreManagement V1 Final ERD](docs/ERD_V1.png)
+
+> صورة المخطط الكامل بدقة عالية: [docs/ERD_V1.png](docs/ERD_V1.png)
+
+---
+
 ## 🏆 حالة المشروع وخارطة الطريق (Project Status & Roadmap)
 
 النظام حالياً في **مرحلة التأسيس وتجهيز بيئة العمل (Phase 0 / Setup)** قبل بدء التنفيذ التدريجي لوحدات V1:
@@ -59,8 +67,8 @@
 |---|---|---|
 | **Runtime & Framework** | C# / ASP.NET Core Web API (`.NET 10`) | بناء الـ REST API |
 | **Database** | SQL Server LocalDB | قاعدة البيانات المحلية في التطوير |
-| **ORM & Migrations** | Entity Framework Core *(يُضاف في المرحلة 1)* | التعامل مع SQL Server والـ Constraints |
-| **Auth & Security** | ASP.NET Core Identity + JWT Bearer *(المرحلة 1)* | تسجيل الدخول وإدارة صلاحيات `Admin` و `Manager` |
+| **ORM & Data Access** | Entity Framework Core + `IGenericRepository<T>` + `IUnitOfWork` | التعامل مع SQL Server والـ Transactions والـ Constraints |
+| **Auth & Security** | ASP.NET Core Identity + JWT Bearer | تسجيل الدخول وإدارة صلاحيات `Admin` و `Manager` |
 | **API Docs** | Microsoft.AspNetCore.OpenApi | توثيق الـ Endpoints للتكامل مع الـ Frontend |
 | **CI & Governance** | GitHub Actions + Rulesets + CODEOWNERS | التحقق التلقائي من البناء وحماية `main` و `develop` |
 
@@ -80,22 +88,31 @@ cd StoreManagement
 git checkout develop
 ```
 
-### 2. استعادة الحزم والبناء والتشغيل
+### 2. إعداد المفاتيح السرية محلياً وتحديث قاعدة البيانات (LocalDB)
+من مجلد `StoreManagement`:
+```powershell
+cd StoreManagement
+dotnet user-secrets set "Jwt:Key" "ReplaceWithASecureDevelopmentSecretKeyAtLeast32Chars!"
+dotnet user-secrets set "SeedAdmin:Password" "Admin@12345"
+dotnet ef database update
+```
+
+### 3. استعادة الحزم والبناء والتشغيل
 ```powershell
 dotnet restore StoreManagement.slnx
 dotnet build StoreManagement.slnx
 dotnet run --project StoreManagement/StoreManagement.csproj
 ```
-> بعد التشغيل في بيئة `Development`، ملفات OpenAPI متاحة على:
-> - `http://localhost:5121/openapi/v1.json` (أو `https://localhost:7063/openapi/v1.json`)
+> بعد التشغيل في بيئة `Development`:
+> - واجهة تجربة الدخول والتسجيل: `http://localhost:5121/login.html`
+> - ملف OpenAPI: `http://localhost:5121/openapi/v1.json` (أو `https://localhost:7063/openapi/v1.json`)
 
-> **ملاحظة أمنية:** عند إضافة `ConnectionStrings` أو `JWT Secret` لاحقاً، استخدم `dotnet user-secrets` أو `appsettings.Development.json` المحلي فقط، **وممنوع نهائياً** رفع أي كلمات مرور أو مفاتيح في `appsettings.json` أو داخل الكود.
+> **ملاحظة أمنية:** لا تضع أبداً `Jwt:Key` أو أي كلمات مرور حقيقية في `appsettings.json` أو داخل الكود؛ استخدم `dotnet user-secrets` محلياً و Environment Variables في الإنتاج.
 
 ---
 
 ## 📁 هيكل المشروع (Project Architecture)
 
-### الهيكل الحالي (Phase 0)
 ```text
 StoreManagement/
 ├── .github/
@@ -104,28 +121,32 @@ StoreManagement/
 │   ├── workflows/ci.yml        # GitHub Actions للتحقق التلقائي من Build & Test
 │   ├── CODEOWNERS              # حصر الموافقة النهائية على @monther90
 │   └── pull_request_template.md# قالب إلزامي لأي Pull Request
+├── docs/
+│   └── ERD_V1.png              # مخطط قاعدة البيانات النهائي المعتمد
+├── frontend/                   # واجهات مبدئية (Login, Register, Dashboard) مربوطة بالـ REST API
+│   ├── css/style.css
+│   ├── js/api.js
+│   ├── login.html
+│   ├── register.html
+│   └── dashboard.html
 ├── StoreManagement/            # مشروع الـ ASP.NET Core Web API
-│   ├── Controllers/
+│   ├── Common/                 # Constants (AppRoles), Options (JwtSettings), Middleware
+│   ├── Controllers/            # REST API Controllers (/api/auth, /api/health, ...)
+│   ├── Data/                   # AppDbContext, Migrations, Seed (IdentitySeeder)
+│   ├── DTOs/                   # Request / Response DTOs لكل موديول
+│   ├── Enums/                  # DocumentStatus, MovementType
+│   ├── Models/                 # 14 Entity بالـ Data Annotations
+│   ├── Repository/             # IGenericRepository<T>, GenericRepository<T>, IUnitOfWork, UnitOfWork
+│   ├── Services/               # Business Services (Auth, Categories, Products, ...)
 │   ├── Properties/
 │   ├── Program.cs
 │   ├── StoreManagement.csproj
 │   ├── appsettings.json
 │   └── appsettings.Development.json
 ├── StoreManagement.slnx        # ملف السوليوشن
-├── project_plan.md             # عقد المشروع الكامل والـ ERD (V1.0)
+├── project_plan.md             # عقد المشروع الكامل والـ ERD (V1.0 / V1.1)
 ├── .gitignore
 └── README.md
-```
-
-### الهيكل المخطط مع تنفيذ الموديولات (Single Project Modular Folders)
-```text
-StoreManagement/
-├── Common/                     # Exceptions, Results, Pagination, InvoiceNumbering
-├── Data/                       # AppDbContext, Configurations, Migrations, Seed
-├── Domain/                     # Entities & Enums
-├── DTOs/                       # Request / Response DTOs لكل موديول
-├── Features/                   # منطق العمل والخدمات (Auth, Categories, Products, Purchases, Sales, Returns, Reports)
-└── Controllers/                # REST API Controllers (/api/...)
 ```
 
 ---
