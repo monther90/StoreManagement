@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>لوحة التحكم — StoreManagement</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span>StoreManagement</span>
+      <span class="tag">Connected to API</span>
+    </div>
+    <nav>
+      <a href="dashboard.html">لوحة التحكم</a>
+      <a id="registerNav" href="register.html" style="display:none;">+ مستخدم جديد</a>
+      <button id="logoutBtn" class="btn-ghost" type="button">تسجيل الخروج</button>
+    </nav>
+  </header>
+
+  <main style="padding: 0 20px;">
+    <section class="card wide">
+      <div class="header-row">
+        <div>
+          <h1 id="welcomeTitle">مرحباً...</h1>
+          <p class="subtitle">تم التحقق من الجلسة عبر <code>GET /api/auth/me</code> باستخدام JWT Bearer Token.</p>
+        </div>
+        <a id="addUserBtn" class="btn btn-primary" style="width:auto; display:none;" href="register.html">+ إنشاء مستخدم جديد</a>
+      </div>
+
+      <div id="alertBox" class="alert alert-error"></div>
+
+      <div class="grid-info">
+        <div class="info-tile">
+          <div class="label">اسم المستخدم</div>
+          <div class="value" id="meUserName">-</div>
+        </div>
+        <div class="info-tile">
+          <div class="label">البريد الإلكتروني</div>
+          <div class="value" id="meEmail">-</div>
+        </div>
+        <div class="info-tile">
+          <div class="label">الدور (Role)</div>
+          <div class="value" id="meRole">-</div>
+        </div>
+        <div class="info-tile">
+          <div class="label">الحالة</div>
+          <div class="value" id="meStatus">-</div>
+        </div>
+      </div>
+
+      <div id="usersSection" style="display:none;">
+        <h2 style="font-size:1.15rem; margin-bottom:6px;">قائمة المستخدمين (<code>GET /api/auth/users</code>)</h2>
+        <table>
+          <thead>
+            <tr>
+              <th>الاسم</th>
+              <th>UserName</th>
+              <th>Email</th>
+              <th>Role</th>
+              <th>الحالة</th>
+            </tr>
+          </thead>
+          <tbody id="usersTableBody"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <script type="module">
+    import { apiRequest, clearAuthSession, getToken } from "./js/api.js";
+
+    if (!getToken()) {
+      window.location.href = "login.html";
+    }
+
+    document.getElementById("logoutBtn").addEventListener("click", () => {
+      clearAuthSession();
+      window.location.href = "login.html";
+    });
+
+    const alertBox = document.getElementById("alertBox");
+
+    async function loadDashboard() {
+      try {
+        const me = await apiRequest("/api/auth/me");
+        document.getElementById("welcomeTitle").textContent = `أهلاً، ${me.displayName}`;
+        document.getElementById("meUserName").textContent = me.userName;
+        document.getElementById("meEmail").textContent = me.email;
+        document.getElementById("meRole").innerHTML =
+          `<span class="badge ${me.role === "Admin" ? "badge-admin" : "badge-manager"}">${me.role}</span>`;
+        document.getElementById("meStatus").innerHTML =
+          `<span class="badge ${me.isActive ? "badge-active" : "badge-inactive"}">${me.isActive ? "نشط" : "معطل"}</span>`;
+
+        if (me.role === "Admin") {
+          document.getElementById("registerNav").style.display = "inline-block";
+          document.getElementById("addUserBtn").style.display = "inline-flex";
+          document.getElementById("usersSection").style.display = "block";
+
+          const users = await apiRequest("/api/auth/users");
+          const tbody = document.getElementById("usersTableBody");
+          tbody.replaceChildren();
+          users.forEach(u => {
+            const tr = document.createElement("tr");
+
+            const tdName = document.createElement("td");
+            tdName.textContent = u.displayName;
+
+            const tdUser = document.createElement("td");
+            const code = document.createElement("code");
+            code.textContent = u.userName;
+            tdUser.appendChild(code);
+
+            const tdEmail = document.createElement("td");
+            tdEmail.textContent = u.email;
+
+            const tdRole = document.createElement("td");
+            const roleBadge = document.createElement("span");
+            roleBadge.className = `badge ${u.role === "Admin" ? "badge-admin" : "badge-manager"}`;
+            roleBadge.textContent = u.role;
+            tdRole.appendChild(roleBadge);
+
+            const tdStatus = document.createElement("td");
+            const statusBadge = document.createElement("span");
+            statusBadge.className = `badge ${u.isActive ? "badge-active" : "badge-inactive"}`;
+            statusBadge.textContent = u.isActive ? "نشط" : "معطل";
+            tdStatus.appendChild(statusBadge);
+
+            tr.append(tdName, tdUser, tdEmail, tdRole, tdStatus);
+            tbody.appendChild(tr);
+          });
+        }
+      } catch (err) {
+        if (err.status === 401) {
+          clearAuthSession();
+          window.location.href = "login.html";
+          return;
+        }
+        alertBox.textContent = err.message || "حدث خطأ أثناء تحميل البيانات.";
+        alertBox.classList.add("show");
+      }
+    }
+
+    loadDashboard();
+  </script>
+</body>
+</html>

@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>تسجيل الدخول — StoreManagement</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span>StoreManagement</span>
+      <span class="tag">V1 REST Client</span>
+    </div>
+    <nav>
+      <a href="login.html">تسجيل الدخول</a>
+      <a href="register.html">إنشاء مستخدم</a>
+    </nav>
+  </header>
+
+  <main class="auth-wrapper">
+    <section class="card">
+      <h1>تسجيل الدخول</h1>
+      <p class="subtitle">ادخل بحساب Admin أو Manager للاتصال بالـ API والحصول على JWT Token.</p>
+
+      <div id="alertBox" class="alert alert-error"></div>
+
+      <form id="loginForm">
+        <div class="form-group">
+          <label for="emailOrUsername">اسم المستخدم أو البريد الإلكتروني</label>
+          <input id="emailOrUsername" name="emailOrUsername" type="text" placeholder="admin أو admin@store.local" required />
+        </div>
+
+        <div class="form-group">
+          <label for="password">كلمة المرور</label>
+          <input id="password" name="password" type="password" placeholder="••••••••" required />
+        </div>
+
+        <button id="submitBtn" class="btn btn-primary" type="submit">دخول</button>
+      </form>
+
+      <div class="helper-box">
+        <strong>مسار الـ API المستخدم:</strong> <code>POST /api/auth/login</code><br />
+        يتم حفظ التوكن في <code>localStorage</code> وإرساله تلقائياً في الهيدر <code>Authorization: Bearer &lt;token&gt;</code>.
+      </div>
+    </section>
+  </main>
+
+  <script type="module">
+    import { apiRequest, getToken, saveAuthSession } from "./js/api.js";
+
+    if (getToken()) {
+      window.location.href = "dashboard.html";
+    }
+
+    const form = document.getElementById("loginForm");
+    const alertBox = document.getElementById("alertBox");
+    const submitBtn = document.getElementById("submitBtn");
+
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      alertBox.className = "alert alert-error";
+      alertBox.textContent = "";
+      submitBtn.disabled = true;
+      submitBtn.textContent = "جاري التحقق...";
+
+      try {
+        const payload = {
+          emailOrUsername: document.getElementById("emailOrUsername").value.trim(),
+          password: document.getElementById("password").value,
+        };
+
+        const authResponse = await apiRequest("/api/auth/login", {
+          method: "POST",
+          body: JSON.stringify(payload),
+        });
+
+        saveAuthSession(authResponse);
+        window.location.href = "dashboard.html";
+      } catch (err) {
+        alertBox.textContent = err.message || "فشل تسجيل الدخول.";
+        alertBox.classList.add("show");
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.textContent = "دخول";
+      }
+    });
+  </script>
+</body>
+</html>
