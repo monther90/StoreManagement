@@ -18,15 +18,180 @@ Content-Type: application/json
 GET {{StoreManagement_HostAddress}}/api/auth/me
 Authorization: Bearer {{login.response.body.accessToken}}
 
-### Register a Manager (Admin only)
+### List Available Roles (Admin only)
+GET {{StoreManagement_HostAddress}}/api/auth/roles
+Authorization: Bearer {{login.response.body.accessToken}}
+
+### List All Users (Admin only)
+GET {{StoreManagement_HostAddress}}/api/auth/users
+Authorization: Bearer {{login.response.body.accessToken}}
+
+### Register a User with One or More Roles (Admin only)
 POST {{StoreManagement_HostAddress}}/api/auth/register
 Authorization: Bearer {{login.response.body.accessToken}}
 Content-Type: application/json
 
 {
   "userName": "ali",
-  "email": "ali@store.local",
+  "email": "ali@mailsac.com",
   "displayName": "Ali Manager",
   "password": "Manager@12345",
-  "role": "Manager"
+  "roles": ["Manager"]
 }
+
+### Update User Information (Admin only)
+PUT {{StoreManagement_HostAddress}}/api/auth/users/REPLACE_WITH_USER_ID
+Authorization: Bearer {{login.response.body.accessToken}}
+Content-Type: application/json
+
+{
+  "userName": "ali",
+  "email": "ali@mailsac.com",
+  "displayName": "Ali Updated",
+  "isActive": true
+}
+
+### Assign Multiple Roles to a User (Admin only)
+PUT {{StoreManagement_HostAddress}}/api/auth/users/REPLACE_WITH_USER_ID/roles
+Authorization: Bearer {{login.response.body.accessToken}}
+Content-Type: application/json
+
+{
+  "roles": ["Admin", "Manager"]
+}
+
+### Lock User (Admin only)
+PATCH {{StoreManagement_HostAddress}}/api/auth/users/REPLACE_WITH_USER_ID/lock
+Authorization: Bearer {{login.response.body.accessToken}}
+
+### Unlock User (Admin only)
+PATCH {{StoreManagement_HostAddress}}/api/auth/users/REPLACE_WITH_USER_ID/unlock
+Authorization: Bearer {{login.response.body.accessToken}}
+
+### List Categories
+GET {{StoreManagement_HostAddress}}/api/categories?pageNumber=1&pageSize=20
+Authorization: Bearer {{login.response.body.accessToken}}
+
+### Create Category (Admin only)
+POST {{StoreManagement_HostAddress}}/api/categories
+Authorization: Bearer {{login.response.body.accessToken}}
+Content-Type: application/json
+
+{
+  "name": "Beverages",
+  "description": "Soft drinks, water, and juices"
+}
+
+### List Products (with optional lowStockOnly=true)
+GET {{StoreManagement_HostAddress}}/api/products?pageNumber=1&pageSize=20
+Authorization: Bearer {{login.response.body.accessToken}}
+
+### Create Product (Admin only)
+POST {{StoreManagement_HostAddress}}/api/products
+Authorization: Bearer {{login.response.body.accessToken}}
+Content-Type: application/json
+
+{
+  "categoryId": 1,
+  "name": "Mineral Water 600ml",
+  "sku": "BEV-001",
+  "description": "600ml bottle",
+  "sellingPrice": 5.50,
+  "minimumStockLevel": 20
+}
+
+### Create Opening Stock (Admin only)
+POST {{StoreManagement_HostAddress}}/api/opening-stocks
+Authorization: Bearer {{login.response.body.accessToken}}
+Content-Type: application/json
+
+{
+  "notes": "Initial warehouse count",
+  "items": [
+    { "productId": 1, "quantity": 50, "unitCost": 3.00 }
+  ]
+}
+
+### Create Purchase Invoice (Admin & Manager)
+POST {{StoreManagement_HostAddress}}/api/purchases
+Authorization: Bearer {{login.response.body.accessToken}}
+Content-Type: application/json
+
+{
+  "supplierName": "Delta Beverages Co.",
+  "notes": "Batch #1",
+  "items": [
+    { "productId": 1, "quantity": 50, "unitCost": 4.00 }
+  ]
+}
+
+### Create Sale Invoice (Admin & Manager)
+POST {{StoreManagement_HostAddress}}/api/sales
+Authorization: Bearer {{login.response.body.accessToken}}
+Content-Type: application/json
+
+{
+  "customerName": "Walk-in Customer",
+  "items": [
+    { "productId": 1, "quantity": 10 }
+  ]
+}
+
+### Cancel Sale Invoice (Admin only)
+POST {{StoreManagement_HostAddress}}/api/sales/1/cancel
+Authorization: Bearer {{login.response.body.accessToken}}
+
+### Cancel Purchase Invoice (Admin only)
+POST {{StoreManagement_HostAddress}}/api/purchases/1/cancel
+Authorization: Bearer {{login.response.body.accessToken}}
+
+### View Stock Movements Ledger (Admin only)
+GET {{StoreManagement_HostAddress}}/api/inventory/movements?pageNumber=1&pageSize=20
+Authorization: Bearer {{login.response.body.accessToken}}
+
+### Create Sales Return
+POST {{StoreManagement_HostAddress}}/api/sales-returns
+Authorization: Bearer {{login.response.body.accessToken}}
+Content-Type: application/json
+
+{
+  "saleId": 1,
+  "notes": "Customer returned sealed units",
+  "items": [
+    { "saleItemId": 1, "quantity": 2 }
+  ]
+}
+
+### Create Purchase Return
+POST {{StoreManagement_HostAddress}}/api/purchase-returns
+Authorization: Bearer {{login.response.body.accessToken}}
+Content-Type: application/json
+
+{
+  "purchaseId": 1,
+  "notes": "Returned excess batch",
+  "items": [
+    { "purchaseItemId": 1, "quantity": 5 }
+  ]
+}
+
+### Admin Dashboard Summary & Inventory Charts (Admin only)
+GET {{StoreManagement_HostAddress}}/api/dashboard/summary
+Authorization: Bearer {{login.response.body.accessToken}}
+
+### Reports: Current Stock & Low-Stock
+GET {{StoreManagement_HostAddress}}/api/reports/stock
+Authorization: Bearer {{login.response.body.accessToken}}
+
+GET {{StoreManagement_HostAddress}}/api/reports/low-stock
+Authorization: Bearer {{login.response.body.accessToken}}
+
+### Reports: Sales & Purchase Summaries (Admin only)
+GET {{StoreManagement_HostAddress}}/api/reports/sales
+Authorization: Bearer {{login.response.body.accessToken}}
+
+GET {{StoreManagement_HostAddress}}/api/reports/purchases
+Authorization: Bearer {{login.response.body.accessToken}}
+
+
+

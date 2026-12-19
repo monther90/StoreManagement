@@ -92,6 +92,15 @@ public class AppDbContext : IdentityDbContext<ApplicationUser>
                 "(CASE WHEN [SalesReturnItemId] IS NOT NULL THEN 1 ELSE 0 END)) = 1");
         });
 
+        // SQLite test provider does not auto-generate SQL Server rowversion tokens
+        if (!Database.IsSqlServer())
+        {
+            builder.Entity<Product>()
+                .Property(p => p.RowVersion)
+                .HasDefaultValue(Array.Empty<byte>())
+                .ValueGeneratedNever();
+        }
+
         // Prevent cascade deletes & SQL multiple-cascade-path errors on domain tables
         var modelsNamespace = typeof(Category).Namespace;
         foreach (var fk in builder.Model.GetEntityTypes()

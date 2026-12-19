@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>تأكيد البريد الإلكتروني — StoreManagement</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span>StoreManagement</span>
+      <span class="tag">Email Confirmation</span>
+    </div>
+    <nav>
+      <a href="login.html">تسجيل الدخول</a>
+    </nav>
+  </header>
+
+  <main class="auth-wrapper">
+    <section class="card">
+      <h1>تأكيد البريد الإلكتروني</h1>
+      <p class="subtitle">جاري التحقق من رابط التفعيل الخاص بحسابك...</p>
+
+      <div id="alertBox" class="alert"></div>
+
+      <div id="actionsBox" style="display:none; margin-top: 16px;">
+        <a class="btn btn-primary" href="login.html">الانتقال إلى تسجيل الدخول</a>
+      </div>
+
+      <div id="resendBox" style="display:none; margin-top: 20px;">
+        <hr style="border:none; border-top:1px solid #e2e8f0; margin-bottom:16px;" />
+        <p class="subtitle" style="margin-bottom: 12px;">انتهت صلاحية الرابط؟ اطلب رابط تأكيد جديد:</p>
+        <form id="resendForm">
+          <div class="form-group">
+            <label for="resendEmail">البريد الإلكتروني</label>
+            <input id="resendEmail" type="email" placeholder="user@example.com" required />
+          </div>
+          <button id="resendBtn" class="btn btn-secondary" style="width:100%;" type="submit">إعادة إرسال رابط التفعيل</button>
+        </form>
+      </div>
+    </section>
+  </main>
+
+  <script type="module">
+    import { apiRequest } from "./js/api.js";
+
+    const alertBox = document.getElementById("alertBox");
+    const actionsBox = document.getElementById("actionsBox");
+    const resendBox = document.getElementById("resendBox");
+
+    const params = new URLSearchParams(window.location.search);
+    const userId = params.get("userId");
+    const token = params.get("token");
+
+    async function confirmEmail() {
+      if (!userId || !token) {
+        alertBox.className = "alert alert-error show";
+        alertBox.textContent = "رابط التأكيد غير مكتمل أو غير صالح.";
+        resendBox.style.display = "block";
+        return;
+      }
+
+      try {
+        const res = await apiRequest("/api/auth/confirm-email", {
+          method: "POST",
+          body: JSON.stringify({ userId, token }),
+        });
+
+        alertBox.className = "alert alert-success show";
+        alertBox.textContent = res.message || "تم تأكيد البريد الإلكتروني بنجاح! يمكنك تسجيل الدخول الآن.";
+        actionsBox.style.display = "block";
+      } catch (err) {
+        alertBox.className = "alert alert-error show";
+        alertBox.textContent = err.message || "فشل تأكيد البريد الإلكتروني أو انتهت صلاحية الرابط.";
+        resendBox.style.display = "block";
+      }
+    }
+
+    document.getElementById("resendForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const resendBtn = document.getElementById("resendBtn");
+      resendBtn.disabled = true;
+      resendBtn.textContent = "جاري الإرسال...";
+
+      try {
+        const email = document.getElementById("resendEmail").value.trim();
+        const res = await apiRequest("/api/auth/resend-confirmation", {
+          method: "POST",
+          body: JSON.stringify({ email }),
+        });
+        alertBox.className = "alert alert-success show";
+        alertBox.textContent = res.message || "تم إرسال رابط تأكيد جديد لبريدك.";
+      } catch (err) {
+        alertBox.className = "alert alert-error show";
+        alertBox.textContent = err.message || "تعذر إعادة إرسال رابط التأكيد.";
+      } finally {
+        resendBtn.disabled = false;
+        resendBtn.textContent = "إعادة إرسال رابط التفعيل";
+      }
+    });
+
+    confirmEmail();
+  </script>
+</body>
+</html>

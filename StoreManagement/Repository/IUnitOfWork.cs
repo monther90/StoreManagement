@@ -23,6 +23,7 @@ public interface IUnitOfWork : IAsyncDisposable
 
     IGenericRepository<T> Repository<T>() where T : class;
 
+    bool IsSqlServer { get; }
     Task<int> SaveChangesAsync(CancellationToken ct = default);
     Task BeginTransactionAsync(CancellationToken ct = default);
     Task CommitTransactionAsync(CancellationToken ct = default);

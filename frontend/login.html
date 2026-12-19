@@ -39,6 +39,16 @@
         <button id="submitBtn" class="btn btn-primary" type="submit">دخول</button>
       </form>
 
+      <div id="resendBox" style="display:none; margin-top: 16px;">
+        <div class="helper-box" style="margin-top:0; border-color:#f59e0b; background:#fffbeb; color:#92400e;">
+          <strong>الحساب غير مفعّل؟</strong> أدخل بريدك الإلكتروني لإعادة إرسال رسالة التفعيل:
+          <form id="resendForm" style="margin-top:10px; display:flex; gap:8px;">
+            <input id="resendEmail" type="email" placeholder="name@example.com" required />
+            <button id="resendBtn" class="btn btn-secondary" style="white-space:nowrap;" type="submit">إرسال التفعيل</button>
+          </form>
+        </div>
+      </div>
+
       <div class="helper-box">
         <strong>مسار الـ API المستخدم:</strong> <code>POST /api/auth/login</code><br />
         يتم حفظ التوكن في <code>localStorage</code> وإرساله تلقائياً في الهيدر <code>Authorization: Bearer &lt;token&gt;</code>.
@@ -56,11 +66,14 @@
     const form = document.getElementById("loginForm");
     const alertBox = document.getElementById("alertBox");
     const submitBtn = document.getElementById("submitBtn");
+    const resendBox = document.getElementById("resendBox");
+    const resendForm = document.getElementById("resendForm");
 
     form.addEventListener("submit", async (e) => {
       e.preventDefault();
       alertBox.className = "alert alert-error";
       alertBox.textContent = "";
+      resendBox.style.display = "none";
       submitBtn.disabled = true;
       submitBtn.textContent = "جاري التحقق...";
 
@@ -80,9 +93,38 @@
       } catch (err) {
         alertBox.textContent = err.message || "فشل تسجيل الدخول.";
         alertBox.classList.add("show");
+        if ((err.message || "").toLowerCase().includes("not confirmed")) {
+          resendBox.style.display = "block";
+          const typed = document.getElementById("emailOrUsername").value.trim();
+          if (typed.includes("@")) {
+            document.getElementById("resendEmail").value = typed;
+          }
+        }
       } finally {
         submitBtn.disabled = false;
         submitBtn.textContent = "دخول";
+      }
+    });
+
+    resendForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const resendBtn = document.getElementById("resendBtn");
+      resendBtn.disabled = true;
+      resendBtn.textContent = "جاري الإرسال...";
+      try {
+        const res = await apiRequest("/api/auth/resend-confirmation", {
+          method: "POST",
+          body: JSON.stringify({ email: document.getElementById("resendEmail").value.trim() }),
+        });
+        alertBox.className = "alert alert-success show";
+        alertBox.textContent = res.message || "تم إرسال رسالة التأكيد إلى بريدك الإلكتروني.";
+        resendBox.style.display = "none";
+      } catch (err) {
+        alertBox.className = "alert alert-error show";
+        alertBox.textContent = err.message || "تعذر إعادة إرسال رسالة التأكيد.";
+      } finally {
+        resendBtn.disabled = false;
+        resendBtn.textContent = "إرسال التفعيل";
       }
     });
   </script>
