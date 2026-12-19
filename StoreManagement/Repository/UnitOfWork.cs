@@ -45,6 +45,8 @@ public class UnitOfWork : IUnitOfWork
         return (IGenericRepository<T>)repo;
     }
 
+    public bool IsSqlServer => _context.Database.IsSqlServer();
+
     public Task<int> SaveChangesAsync(CancellationToken ct = default)
         => _context.SaveChangesAsync(ct);
 

@@ -22,7 +22,7 @@
   <main class="auth-wrapper">
     <section class="card">
       <h1>تسجيل مستخدم جديد</h1>
-      <p class="subtitle">إنشاء حساب <strong>Admin</strong> أو <strong>Manager</strong> (يتطلب تسجيل دخول Admin).</p>
+      <p class="subtitle">إنشاء حساب وإسناد دور أو أكثر (<strong>Admin</strong> / <strong>Manager</strong>).</p>
 
       <div id="alertBox" class="alert"></div>
 
@@ -39,15 +39,21 @@
 
         <div class="form-group">
           <label for="email">البريد الإلكتروني</label>
-          <input id="email" type="email" placeholder="ali@store.local" maxlength="150" required />
+          <input id="email" type="email" placeholder="ali@mailsac.com" maxlength="150" required />
         </div>
 
         <div class="form-group">
-          <label for="role">الصلاحية (Role)</label>
-          <select id="role" required>
-            <option value="Manager">Manager (عمليات البيع والشراء والمرتجعات)</option>
-            <option value="Admin">Admin (صلاحيات كاملة)</option>
-          </select>
+          <label>الصلاحيات (اختر دوراً واحداً أو أكثر)</label>
+          <div class="checkbox-group">
+            <label class="checkbox-item">
+              <input type="checkbox" name="roles" value="Manager" checked />
+              Manager (التشغيل اليومي)
+            </label>
+            <label class="checkbox-item">
+              <input type="checkbox" name="roles" value="Admin" />
+              Admin (صلاحيات كاملة)
+            </label>
+          </div>
         </div>
 
         <div class="form-group">
@@ -60,7 +66,7 @@
 
       <div class="helper-box">
         <strong>مسار الـ API المستخدم:</strong> <code>POST /api/auth/register</code><br />
-        لو مش مسجل دخول كـ Admin، السيرفر هيرد بـ <code>401 Unauthorized</code> أو <code>403 Forbidden</code>.
+        يرسل رابط التفعيل تلقائياً لبريد المستخدم الجديد، ويدعم إسناد أكثر من Role في نفس الطلب.
       </div>
     </section>
   </main>
@@ -84,18 +90,27 @@
       });
     }
 
+    const isAdmin = currentUser && ((currentUser.roles || []).includes("Admin") || currentUser.role === "Admin");
     if (!token) {
       alertBox.className = "alert alert-error show";
       alertBox.innerHTML = 'يجب تسجيل الدخول بحساب <strong>Admin</strong> أولاً من <a href="login.html">صفحة الدخول</a>.';
-    } else if (currentUser && currentUser.role !== "Admin") {
+    } else if (!isAdmin) {
       alertBox.className = "alert alert-error show";
-      alertBox.textContent = `حسابك الحالي (${currentUser.role}) لا يملك صلاحية Admin لإنشاء مستخدمين.`;
+      alertBox.textContent = "حسابك الحالي لا يملك صلاحية Admin لإنشاء مستخدمين.";
     }
 
     form.addEventListener("submit", async (e) => {
       e.preventDefault();
       alertBox.className = "alert";
       alertBox.textContent = "";
+
+      const selectedRoles = Array.from(document.querySelectorAll('input[name="roles"]:checked')).map(cb => cb.value);
+      if (selectedRoles.length === 0) {
+        alertBox.className = "alert alert-error show";
+        alertBox.textContent = "يجب اختيار دور واحد على الأقل (Manager أو Admin).";
+        return;
+      }
+
       submitBtn.disabled = true;
       submitBtn.textContent = "جاري الإنشاء...";
 
@@ -104,7 +119,7 @@
           displayName: document.getElementById("displayName").value.trim(),
           userName: document.getElementById("userName").value.trim(),
           email: document.getElementById("email").value.trim(),
-          role: document.getElementById("role").value,
+          roles: selectedRoles,
           password: document.getElementById("password").value,
         };
 
@@ -113,9 +128,11 @@
           body: JSON.stringify(payload),
         });
 
+        const rolesText = (created.roles || [created.role]).join(", ");
         alertBox.className = "alert alert-success show";
-        alertBox.textContent = `تم إنشاء المستخدم "${created.userName}" بصلاحية (${created.role}) بنجاح!`;
+        alertBox.textContent = `تم إنشاء المستخدم "${created.userName}" بالأدوار (${rolesText}) وإرسال رسالة تأكيد إلى ${created.email} بنجاح!`;
         form.reset();
+        document.querySelector('input[name="roles"][value="Manager"]').checked = true;
       } catch (err) {
         alertBox.className = "alert alert-error show";
         if (err.status === 401) {

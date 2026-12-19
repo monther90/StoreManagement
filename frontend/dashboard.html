@@ -5,71 +5,965 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>لوحة التحكم — StoreManagement</title>
   <link rel="stylesheet" href="css/style.css" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
 </head>
 <body>
   <header class="topbar">
     <div class="brand">
       <span>StoreManagement</span>
-      <span class="tag">Connected to API</span>
+      <span class="tag">V1 Control Panel</span>
     </div>
     <nav>
-      <a href="dashboard.html">لوحة التحكم</a>
-      <a id="registerNav" href="register.html" style="display:none;">+ مستخدم جديد</a>
+      <span id="topUserInfo" style="font-size:0.88rem; color:#cbd5e1;"></span>
       <button id="logoutBtn" class="btn-ghost" type="button">تسجيل الخروج</button>
     </nav>
   </header>
 
-  <main style="padding: 0 20px;">
-    <section class="card wide">
-      <div class="header-row">
-        <div>
-          <h1 id="welcomeTitle">مرحباً...</h1>
-          <p class="subtitle">تم التحقق من الجلسة عبر <code>GET /api/auth/me</code> باستخدام JWT Bearer Token.</p>
-        </div>
-        <a id="addUserBtn" class="btn btn-primary" style="width:auto; display:none;" href="register.html">+ إنشاء مستخدم جديد</a>
-      </div>
+  <div class="dashboard-shell">
+    <aside class="sidebar">
+      <div class="sidebar-title">لوحة التحكم</div>
+      <button class="sidebar-link active" data-section="overviewSection" type="button">
+        <span>نظرة عامة (Overview)</span>
+      </button>
+      <button id="navUsersBtn" class="sidebar-link" data-section="usersSection" type="button" style="display:none;">
+        <span>إدارة المستخدمين (Users)</span>
+      </button>
 
-      <div id="alertBox" class="alert alert-error"></div>
+      <div class="sidebar-title">المخزون والعمليات</div>
+      <button id="navCatalogBtn" class="sidebar-link" data-section="catalogSection" type="button">
+        <span>التصنيفات والمنتجات</span>
+      </button>
+      <button id="navPurchasingBtn" class="sidebar-link" data-section="purchasingSection" type="button">
+        <span>رصيد أول المدة والمشتريات</span>
+      </button>
+      <button id="navSalesBtn" class="sidebar-link" data-section="salesSection" type="button">
+        <span>المبيعات والإلغاء</span>
+      </button>
+      <button id="navMovementsBtn" class="sidebar-link" data-section="movementsSection" type="button" style="display:none;">
+        <span>سجل حركات المخزون</span>
+      </button>
+      <button id="navReturnsBtn" class="sidebar-link" data-section="returnsSection" type="button">
+        <span>المرتجعات (Returns)</span>
+      </button>
+      <button id="navReportsBtn" class="sidebar-link" data-section="reportsSection" type="button">
+        <span>التقارير (Reports)</span>
+      </button>
+    </aside>
 
-      <div class="grid-info">
-        <div class="info-tile">
-          <div class="label">اسم المستخدم</div>
-          <div class="value" id="meUserName">-</div>
-        </div>
-        <div class="info-tile">
-          <div class="label">البريد الإلكتروني</div>
-          <div class="value" id="meEmail">-</div>
-        </div>
-        <div class="info-tile">
-          <div class="label">الدور (Role)</div>
-          <div class="value" id="meRole">-</div>
-        </div>
-        <div class="info-tile">
-          <div class="label">الحالة</div>
-          <div class="value" id="meStatus">-</div>
-        </div>
-      </div>
+    <main class="main-content">
+      <div id="globalAlert" class="alert"></div>
 
-      <div id="usersSection" style="display:none;">
-        <h2 style="font-size:1.15rem; margin-bottom:6px;">قائمة المستخدمين (<code>GET /api/auth/users</code>)</h2>
-        <table>
-          <thead>
-            <tr>
-              <th>الاسم</th>
-              <th>UserName</th>
-              <th>Email</th>
-              <th>Role</th>
-              <th>الحالة</th>
-            </tr>
-          </thead>
-          <tbody id="usersTableBody"></tbody>
-        </table>
+      <!-- Overview Section -->
+      <section id="overviewSection" class="card wide">
+        <div class="header-row">
+          <div>
+            <h1 id="welcomeTitle">مرحباً...</h1>
+            <p class="subtitle">بيانات الجلسة الحالية عبر <code>GET /api/auth/me</code>.</p>
+          </div>
+          <div style="display:flex; gap:10px; flex-wrap:wrap;">
+            <button id="goToCatalogBtn" class="btn btn-secondary" type="button">عرض التصنيفات والمنتجات</button>
+            <button id="goToUsersBtn" class="btn btn-primary" style="width:auto; display:none;" type="button">
+              إدارة المستخدمين والأدوار
+            </button>
+          </div>
+        </div>
+
+        <div class="grid-info">
+          <div class="info-tile">
+            <div class="label">اسم المستخدم</div>
+            <div class="value" id="meUserName" style="font-size:1.05rem;">-</div>
+          </div>
+          <div class="info-tile">
+            <div class="label">البريد الإلكتروني</div>
+            <div class="value" id="meEmail" style="font-size:1.05rem;">-</div>
+          </div>
+          <div class="info-tile">
+            <div class="label">الأدوار (Roles)</div>
+            <div class="value" id="meRoles" style="font-size:1rem;">-</div>
+          </div>
+          <div class="info-tile">
+            <div class="label">حالة الحساب</div>
+            <div class="value" id="meStatus" style="font-size:1rem;">-</div>
+          </div>
+        </div>
+
+        <div id="adminOverviewAnalytics" style="display:none;">
+          <div class="header-row" style="margin-top:8px;">
+            <h2 style="font-size:1.15rem;">إحصائيات النظام والمخزون (Admin Dashboard)</h2>
+            <button id="refreshOverviewBtn" class="btn btn-secondary btn-sm" type="button">تحديث الإحصائيات</button>
+          </div>
+
+          <div class="grid-info">
+            <div class="info-tile">
+              <div class="label">إجمالي المستخدمين</div>
+              <div class="value" id="ovTotalUsers">0</div>
+            </div>
+            <div class="info-tile">
+              <div class="label">منتجات ناقصة (&le; الحد الأدنى)</div>
+              <div class="value" id="ovLowStockCount" style="color:var(--danger);">0</div>
+            </div>
+            <div class="info-tile">
+              <div class="label">إجمالي وحدات المخزون</div>
+              <div class="value" id="ovTotalUnits" style="color:var(--primary);">0</div>
+            </div>
+            <div class="info-tile">
+              <div class="label">قيمة المخزون الحالية</div>
+              <div class="value" id="ovInventoryValue" style="color:var(--success);">0.00</div>
+            </div>
+          </div>
+
+          <h3 style="font-size:1rem; margin-bottom:10px;">عدد السجلات لكل كيان رئيسي</h3>
+          <div id="entityCountsGrid" class="grid-info"></div>
+
+          <div class="charts-grid">
+            <div class="chart-card">
+              <h3>المنتجات الناقصة: الرصيد الحالي مقابل الحد الأدنى</h3>
+              <div class="chart-box"><canvas id="lowStockChart"></canvas></div>
+            </div>
+            <div class="chart-card">
+              <h3>كمية المخزون لأعلى المنتجات</h3>
+              <div class="chart-box"><canvas id="topStockChart"></canvas></div>
+            </div>
+            <div class="chart-card">
+              <h3>توزيع كمية المخزون على التصنيفات</h3>
+              <div class="chart-box"><canvas id="categoryStockChart"></canvas></div>
+            </div>
+          </div>
+
+          <h3 style="font-size:1rem; margin-bottom:6px;">تنبيهات النواقص (منتجات وصلت أو قلت عن الحد الأدنى)</h3>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>المنتج</th>
+                  <th>التصنيف</th>
+                  <th>الرصيد الحالي</th>
+                  <th>الحد الأدنى</th>
+                  <th>العجز</th>
+                  <th>متوسط التكلفة</th>
+                </tr>
+              </thead>
+              <tbody id="lowStockAlertsBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- Admin User Management Section -->
+      <section id="usersSection" class="card wide" style="display:none;">
+        <div class="header-row">
+          <div>
+            <h1>إدارة المستخدمين (User Management)</h1>
+            <p class="subtitle">إنشاء مستخدمين، تعديل البيانات، إسناد دور أو أكثر، وقفل/فك قفل الحسابات.</p>
+          </div>
+          <button id="openCreateUserModalBtn" class="btn btn-primary" style="width:auto;" type="button">
+            + إنشاء مستخدم جديد
+          </button>
+        </div>
+
+        <div class="grid-info">
+          <div class="info-tile">
+            <div class="label">إجمالي المستخدمين</div>
+            <div class="value" id="kpiTotalUsers">0</div>
+          </div>
+          <div class="info-tile">
+            <div class="label">مستخدمين نشطين</div>
+            <div class="value" id="kpiActiveUsers" style="color:var(--success);">0</div>
+          </div>
+          <div class="info-tile">
+            <div class="label">حسابات مقفولة (Locked)</div>
+            <div class="value" id="kpiLockedUsers" style="color:var(--danger);">0</div>
+          </div>
+          <div class="info-tile">
+            <div class="label">بانتظار تأكيد الإيميل</div>
+            <div class="value" id="kpiUnconfirmedUsers" style="color:#d97706;">0</div>
+          </div>
+        </div>
+
+        <div class="toolbar">
+          <input id="userSearchInput" type="search" placeholder="ابحث بالاسم أو username أو الإيميل..." />
+          <button id="refreshUsersBtn" class="btn btn-secondary" type="button">تحديث القائمة</button>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>الاسم</th>
+                <th>UserName</th>
+                <th>Email</th>
+                <th>الأدوار (Roles)</th>
+                <th>تأكيد الإيميل</th>
+                <th>الحالة / القفل</th>
+                <th>الإجراءات</th>
+              </tr>
+            </thead>
+            <tbody id="usersTableBody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- Categories & Products Section -->
+      <section id="catalogSection" class="card wide" style="display:none;">
+        <div class="header-row">
+          <div>
+            <h1>التصنيفات والمنتجات (Catalog &amp; Stock)</h1>
+            <p class="subtitle">إدارة التصنيفات والمنتجات، أسعار البيع، والحد الأدنى للمخزون.</p>
+          </div>
+          <div id="catalogAdminActions" style="display:none; gap:10px; flex-wrap:wrap;">
+            <button id="openCreateCategoryBtn" class="btn btn-secondary" type="button">+ تصنيف جديد</button>
+            <button id="openCreateProductBtn" class="btn btn-primary" style="width:auto;" type="button">+ منتج جديد</button>
+          </div>
+        </div>
+
+        <div class="tabs">
+          <button class="tab-btn active" data-tab="productsTab" type="button">المنتجات (Products)</button>
+          <button class="tab-btn" data-tab="categoriesTab" type="button">التصنيفات (Categories)</button>
+        </div>
+
+        <!-- Products Tab -->
+        <div id="productsTab">
+          <div class="toolbar">
+            <div class="filter-row">
+              <input id="productSearchInput" type="search" placeholder="ابحث بالاسم أو SKU..." style="width:240px;" />
+              <select id="productCategoryFilter">
+                <option value="">كل التصنيفات</option>
+              </select>
+              <label class="checkbox-item">
+                <input id="lowStockOnlyFilter" type="checkbox" />
+                النواقص فقط (&le; الحد الأدنى)
+              </label>
+            </div>
+            <button id="refreshProductsBtn" class="btn btn-secondary" type="button">تحديث</button>
+          </div>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>المنتج</th>
+                  <th>SKU</th>
+                  <th>التصنيف</th>
+                  <th>سعر البيع</th>
+                  <th>متوسط التكلفة</th>
+                  <th>الرصيد / الحد الأدنى</th>
+                  <th>الحالة</th>
+                  <th class="admin-only-col">الإجراءات</th>
+                </tr>
+              </thead>
+              <tbody id="productsTableBody"></tbody>
+            </table>
+          </div>
+
+          <div class="pagination-bar">
+            <span id="productsPaginationInfo">-</span>
+            <div class="pagination-controls">
+              <button id="productsPrevBtn" class="btn btn-secondary btn-sm" type="button">السابق</button>
+              <button id="productsNextBtn" class="btn btn-secondary btn-sm" type="button">التالي</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Categories Tab -->
+        <div id="categoriesTab" style="display:none;">
+          <div class="toolbar">
+            <input id="categorySearchInput" type="search" placeholder="ابحث باسم التصنيف..." />
+            <button id="refreshCategoriesBtn" class="btn btn-secondary" type="button">تحديث</button>
+          </div>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>اسم التصنيف</th>
+                  <th>الوصف</th>
+                  <th>عدد المنتجات</th>
+                  <th>الحالة</th>
+                  <th class="admin-only-col">الإجراءات</th>
+                </tr>
+              </thead>
+              <tbody id="categoriesTableBody"></tbody>
+            </table>
+          </div>
+
+          <div class="pagination-bar">
+            <span id="categoriesPaginationInfo">-</span>
+            <div class="pagination-controls">
+              <button id="categoriesPrevBtn" class="btn btn-secondary btn-sm" type="button">السابق</button>
+              <button id="categoriesNextBtn" class="btn btn-secondary btn-sm" type="button">التالي</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Opening Stock & Purchases Section -->
+      <section id="purchasingSection" class="card wide" style="display:none;">
+        <div class="header-row">
+          <div>
+            <h1>رصيد أول المدة والمشتريات</h1>
+            <p class="subtitle">تزويد المخزون وإعادة حساب المتوسط المرجح المتحرك (Moving Weighted Average).</p>
+          </div>
+          <div style="display:flex; gap:10px; flex-wrap:wrap;">
+            <button id="openCreateOpeningBtn" class="btn btn-secondary" style="display:none;" type="button">+ رصيد أول المدة</button>
+            <button id="openCreatePurchaseBtn" class="btn btn-primary" style="width:auto;" type="button">+ فاتورة شراء جديدة</button>
+          </div>
+        </div>
+
+        <div class="tabs">
+          <button class="tab-btn active" data-op-tab="purchasesTab" type="button">فواتير الشراء (Purchases)</button>
+          <button id="openingTabBtn" class="tab-btn" data-op-tab="openingTab" type="button" style="display:none;">رصيد أول المدة (Opening Stock)</button>
+        </div>
+
+        <div id="purchasesTab">
+          <div class="toolbar">
+            <div class="filter-row">
+              <input id="purchaseSearchInput" type="search" placeholder="ابحث برقم الفاتورة أو المورد..." style="width:250px;" />
+              <select id="purchaseStatusFilter">
+                <option value="">كل الحالات</option>
+                <option value="Confirmed">مؤكدة</option>
+                <option value="Cancelled">ملغاة</option>
+              </select>
+            </div>
+            <button id="refreshPurchasesBtn" class="btn btn-secondary" type="button">تحديث</button>
+          </div>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>رقم الفاتورة</th>
+                  <th>المورد</th>
+                  <th>التاريخ</th>
+                  <th>الإجمالي</th>
+                  <th>الحالة</th>
+                  <th>بواسطة</th>
+                  <th>الإجراءات</th>
+                </tr>
+              </thead>
+              <tbody id="purchasesTableBody"></tbody>
+            </table>
+          </div>
+          <div class="pagination-bar">
+            <span id="purchasesPaginationInfo">-</span>
+            <div class="pagination-controls">
+              <button id="purchasesPrevBtn" class="btn btn-secondary btn-sm" type="button">السابق</button>
+              <button id="purchasesNextBtn" class="btn btn-secondary btn-sm" type="button">التالي</button>
+            </div>
+          </div>
+        </div>
+
+        <div id="openingTab" style="display:none;">
+          <div class="toolbar">
+            <span>وثائق رصيد أول المدة المسجلة</span>
+            <button id="refreshOpeningBtn" class="btn btn-secondary" type="button">تحديث</button>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>رقم المرجع</th>
+                  <th>التاريخ</th>
+                  <th>إجمالي القيمة</th>
+                  <th>بواسطة</th>
+                  <th>البنود</th>
+                </tr>
+              </thead>
+              <tbody id="openingTableBody"></tbody>
+            </table>
+          </div>
+          <div class="pagination-bar">
+            <span id="openingPaginationInfo">-</span>
+            <div class="pagination-controls">
+              <button id="openingPrevBtn" class="btn btn-secondary btn-sm" type="button">السابق</button>
+              <button id="openingNextBtn" class="btn btn-secondary btn-sm" type="button">التالي</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Sales Section -->
+      <section id="salesSection" class="card wide" style="display:none;">
+        <div class="header-row">
+          <div>
+            <h1>المبيعات والإلغاء (Sales &amp; COGS)</h1>
+            <p class="subtitle">تُحسب أسعار البيع والتكلفة من قاعدة البيانات مع حماية تامة ضد المخزون السالب.</p>
+          </div>
+          <button id="openCreateSaleBtn" class="btn btn-primary" style="width:auto;" type="button">+ فاتورة بيع جديدة</button>
+        </div>
+
+        <div class="toolbar">
+          <div class="filter-row">
+            <input id="saleSearchInput" type="search" placeholder="ابحث برقم الفاتورة أو العميل..." style="width:250px;" />
+            <select id="saleStatusFilter">
+              <option value="">كل الحالات</option>
+              <option value="Confirmed">مؤكدة</option>
+              <option value="Cancelled">ملغاة</option>
+            </select>
+          </div>
+          <button id="refreshSalesBtn" class="btn btn-secondary" type="button">تحديث</button>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>رقم الفاتورة</th>
+                <th>العميل</th>
+                <th>التاريخ</th>
+                <th>الإجمالي</th>
+                <th>الحالة</th>
+                <th>بواسطة</th>
+                <th>الإجراءات</th>
+              </tr>
+            </thead>
+            <tbody id="salesTableBody"></tbody>
+          </table>
+        </div>
+        <div class="pagination-bar">
+          <span id="salesPaginationInfo">-</span>
+          <div class="pagination-controls">
+            <button id="salesPrevBtn" class="btn btn-secondary btn-sm" type="button">السابق</button>
+            <button id="salesNextBtn" class="btn btn-secondary btn-sm" type="button">التالي</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Stock Movements Ledger Section (Admin only) -->
+      <section id="movementsSection" class="card wide" style="display:none;">
+        <div class="header-row">
+          <div>
+            <h1>سجل حركات المخزون (Stock Movements Ledger)</h1>
+            <p class="subtitle">سجل تدقيقي غير قابل للتعديل لكل دخول أو خروج أو إلغاء من المخزن.</p>
+          </div>
+        </div>
+
+        <div class="toolbar">
+          <div class="filter-row">
+            <select id="movementProductFilter"><option value="">كل المنتجات</option></select>
+            <select id="movementTypeFilter">
+              <option value="">كل أنواع الحركات</option>
+              <option value="OpeningStock">OpeningStock</option>
+              <option value="Purchase">Purchase</option>
+              <option value="Sale">Sale</option>
+              <option value="SalesReturn">SalesReturn</option>
+              <option value="PurchaseReturn">PurchaseReturn</option>
+              <option value="CancellationReversal">CancellationReversal</option>
+            </select>
+          </div>
+          <button id="refreshMovementsBtn" class="btn btn-secondary" type="button">تحديث</button>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>التاريخ</th>
+                <th>المنتج</th>
+                <th>النوع</th>
+                <th>وارد (+)</th>
+                <th>صادر (-)</th>
+                <th>التكلفة</th>
+                <th>الرصيد بعد</th>
+                <th>بواسطة</th>
+              </tr>
+            </thead>
+            <tbody id="movementsTableBody"></tbody>
+          </table>
+        </div>
+        <div class="pagination-bar">
+          <span id="movementsPaginationInfo">-</span>
+          <div class="pagination-controls">
+            <button id="movementsPrevBtn" class="btn btn-secondary btn-sm" type="button">السابق</button>
+            <button id="movementsNextBtn" class="btn btn-secondary btn-sm" type="button">التالي</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Returns Section -->
+      <section id="returnsSection" class="card wide" style="display:none;">
+        <div class="header-row">
+          <div>
+            <h1>المرتجعات (Sales &amp; Purchase Returns)</h1>
+            <p class="subtitle">تأكيد المرتجعات مع التحقق الصارم من عدم تجاوز الكمية القابلة للإرجاع في الفاتورة الأصلية.</p>
+          </div>
+          <div style="display:flex; gap:10px; flex-wrap:wrap;">
+            <button id="openCreateSalesReturnBtn" class="btn btn-primary" style="width:auto;" type="button">+ مرتجع مبيعات</button>
+            <button id="openCreatePurchaseReturnBtn" class="btn btn-secondary" type="button">+ مرتجع مشتريات</button>
+          </div>
+        </div>
+
+        <div class="tabs">
+          <button class="tab-btn active" data-ret-tab="salesReturnsTab" type="button">مرتجعات المبيعات (SRT)</button>
+          <button class="tab-btn" data-ret-tab="purchaseReturnsTab" type="button">مرتجعات المشتريات (PRT)</button>
+        </div>
+
+        <div id="salesReturnsTab">
+          <div class="toolbar">
+            <span>سجل مرتجعات المبيعات</span>
+            <button id="refreshSalesReturnsBtn" class="btn btn-secondary" type="button">تحديث</button>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>رقم المرتجع</th>
+                  <th>فاتورة البيع</th>
+                  <th>التاريخ</th>
+                  <th>الإجمالي</th>
+                  <th>بواسطة</th>
+                  <th>البنود</th>
+                </tr>
+              </thead>
+              <tbody id="salesReturnsTableBody"></tbody>
+            </table>
+          </div>
+          <div class="pagination-bar">
+            <span id="salesReturnsPaginationInfo">-</span>
+            <div class="pagination-controls">
+              <button id="salesReturnsPrevBtn" class="btn btn-secondary btn-sm" type="button">السابق</button>
+              <button id="salesReturnsNextBtn" class="btn btn-secondary btn-sm" type="button">التالي</button>
+            </div>
+          </div>
+        </div>
+
+        <div id="purchaseReturnsTab" style="display:none;">
+          <div class="toolbar">
+            <span>سجل مرتجعات المشتريات</span>
+            <button id="refreshPurchaseReturnsBtn" class="btn btn-secondary" type="button">تحديث</button>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>رقم المرتجع</th>
+                  <th>فاتورة الشراء</th>
+                  <th>التاريخ</th>
+                  <th>الإجمالي</th>
+                  <th>بواسطة</th>
+                  <th>البنود</th>
+                </tr>
+              </thead>
+              <tbody id="purchaseReturnsTableBody"></tbody>
+            </table>
+          </div>
+          <div class="pagination-bar">
+            <span id="purchaseReturnsPaginationInfo">-</span>
+            <div class="pagination-controls">
+              <button id="purchaseReturnsPrevBtn" class="btn btn-secondary btn-sm" type="button">السابق</button>
+              <button id="purchaseReturnsNextBtn" class="btn btn-secondary btn-sm" type="button">التالي</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Reports Section -->
+      <section id="reportsSection" class="card wide" style="display:none;">
+        <div class="header-row">
+          <div>
+            <h1>التقارير (Inventory &amp; Financial Summaries)</h1>
+            <p class="subtitle">تقرير المخزون والنواقص وملخص المبيعات والمشتريات.</p>
+          </div>
+          <button id="refreshReportsBtn" class="btn btn-secondary" type="button">تحديث التقارير</button>
+        </div>
+
+        <div id="adminFinancialReports" class="grid-info" style="display:none;">
+          <div class="info-tile">
+            <div class="label">صافي المبيعات</div>
+            <div class="value" id="repNetSales" style="color:var(--primary);">0.00</div>
+          </div>
+          <div class="info-tile">
+            <div class="label">مجمل الربح التقديري</div>
+            <div class="value" id="repGrossProfit" style="color:var(--success);">0.00</div>
+          </div>
+          <div class="info-tile">
+            <div class="label">صافي المشتريات</div>
+            <div class="value" id="repNetPurchases">0.00</div>
+          </div>
+        </div>
+
+        <div class="toolbar">
+          <label class="checkbox-item">
+            <input id="reportLowStockOnly" type="checkbox" />
+            عرض المنتجات الناقصة فقط (&le; الحد الأدنى)
+          </label>
+        </div>
+
+        <div class="grid-info">
+          <div class="info-tile"><div class="label">عدد الأصناف</div><div class="value" id="repTotalProducts">0</div></div>
+          <div class="info-tile"><div class="label">إجمالي الوحدات</div><div class="value" id="repTotalUnits">0</div></div>
+          <div class="info-tile"><div class="label">عدد النواقص</div><div class="value" id="repLowCount" style="color:var(--danger);">0</div></div>
+          <div class="info-tile"><div class="label">إجمالي قيمة المخزون</div><div class="value" id="repInventoryVal">0.00</div></div>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>المنتج</th>
+                <th>التصنيف</th>
+                <th>الرصيد الحالي</th>
+                <th>الحد الأدنى</th>
+                <th>متوسط التكلفة</th>
+                <th>قيمة المخزون</th>
+              </tr>
+            </thead>
+            <tbody id="reportStockBody"></tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Create User Modal -->
+  <div id="createUserModal" class="modal-backdrop">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2>إنشاء مستخدم جديد</h2>
+        <button class="btn btn-secondary btn-sm close-modal" data-modal="createUserModal" type="button">✕</button>
       </div>
-    </section>
-  </main>
+      <div id="createModalAlert" class="alert"></div>
+      <form id="createUserForm">
+        <div class="form-group">
+          <label for="createDisplayName">الاسم الظاهر</label>
+          <input id="createDisplayName" type="text" maxlength="100" required />
+        </div>
+        <div class="form-group">
+          <label for="createUserName">اسم المستخدم (UserName)</label>
+          <input id="createUserName" type="text" maxlength="50" required />
+        </div>
+        <div class="form-group">
+          <label for="createEmail">البريد الإلكتروني</label>
+          <input id="createEmail" type="email" maxlength="150" required />
+        </div>
+        <div class="form-group">
+          <label>الأدوار (اختر دوراً أو أكثر)</label>
+          <div class="checkbox-group" id="createRolesGroup">
+            <label class="checkbox-item"><input type="checkbox" value="Manager" checked /> Manager</label>
+            <label class="checkbox-item"><input type="checkbox" value="Admin" /> Admin</label>
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="createPassword">كلمة المرور (8 أحرف + كبير وصغير ورقم)</label>
+          <input id="createPassword" type="password" minlength="8" required />
+        </div>
+        <div class="modal-footer">
+          <button class="btn btn-secondary close-modal" data-modal="createUserModal" type="button">إلغاء</button>
+          <button id="createSubmitBtn" class="btn btn-primary" style="width:auto;" type="submit">إنشاء وإرسال التأكيد</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Edit User Modal -->
+  <div id="editUserModal" class="modal-backdrop">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2>تعديل بيانات المستخدم</h2>
+        <button class="btn btn-secondary btn-sm close-modal" data-modal="editUserModal" type="button">✕</button>
+      </div>
+      <div id="editModalAlert" class="alert"></div>
+      <form id="editUserForm">
+        <input id="editUserId" type="hidden" />
+        <div class="form-group">
+          <label for="editDisplayName">الاسم الظاهر</label>
+          <input id="editDisplayName" type="text" maxlength="100" required />
+        </div>
+        <div class="form-group">
+          <label for="editUserName">اسم المستخدم (UserName)</label>
+          <input id="editUserName" type="text" maxlength="50" required />
+        </div>
+        <div class="form-group">
+          <label for="editEmail">البريد الإلكتروني</label>
+          <input id="editEmail" type="email" maxlength="150" required />
+        </div>
+        <div class="form-group">
+          <label class="checkbox-item">
+            <input id="editIsActive" type="checkbox" />
+            حساب نشط (IsActive)
+          </label>
+        </div>
+        <div class="modal-footer">
+          <button class="btn btn-secondary close-modal" data-modal="editUserModal" type="button">إلغاء</button>
+          <button id="editSubmitBtn" class="btn btn-primary" style="width:auto;" type="submit">حفظ التعديلات</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Assign Roles Modal -->
+  <div id="rolesModal" class="modal-backdrop">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="rolesModalTitle">تعديل أدوار المستخدم</h2>
+        <button class="btn btn-secondary btn-sm close-modal" data-modal="rolesModal" type="button">✕</button>
+      </div>
+      <div id="rolesModalAlert" class="alert"></div>
+      <form id="rolesForm">
+        <input id="rolesUserId" type="hidden" />
+        <div class="form-group">
+          <label>اختر دوراً واحداً أو أكثر</label>
+          <div class="checkbox-group" id="assignRolesGroup">
+            <label class="checkbox-item"><input type="checkbox" value="Admin" /> Admin (صلاحيات كاملة)</label>
+            <label class="checkbox-item"><input type="checkbox" value="Manager" /> Manager (التشغيل اليومي)</label>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button class="btn btn-secondary close-modal" data-modal="rolesModal" type="button">إلغاء</button>
+          <button id="rolesSubmitBtn" class="btn btn-primary" style="width:auto;" type="submit">حفظ الأدوار</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Category Create/Edit Modal -->
+  <div id="categoryModal" class="modal-backdrop">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="categoryModalTitle">تصنيف جديد</h2>
+        <button class="btn btn-secondary btn-sm close-modal" data-modal="categoryModal" type="button">✕</button>
+      </div>
+      <div id="categoryModalAlert" class="alert"></div>
+      <form id="categoryForm">
+        <input id="categoryIdInput" type="hidden" />
+        <div class="form-group">
+          <label for="categoryNameInput">اسم التصنيف</label>
+          <input id="categoryNameInput" type="text" maxlength="100" required />
+        </div>
+        <div class="form-group">
+          <label for="categoryDescInput">الوصف (اختياري)</label>
+          <textarea id="categoryDescInput" rows="3" maxlength="500"></textarea>
+        </div>
+        <div class="form-group" id="categoryActiveGroup" style="display:none;">
+          <label class="checkbox-item">
+            <input id="categoryIsActiveInput" type="checkbox" checked />
+            تصنيف نشط (IsActive)
+          </label>
+        </div>
+        <div class="modal-footer">
+          <button class="btn btn-secondary close-modal" data-modal="categoryModal" type="button">إلغاء</button>
+          <button id="categorySubmitBtn" class="btn btn-primary" style="width:auto;" type="submit">حفظ</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Product Create/Edit Modal -->
+  <div id="productModal" class="modal-backdrop">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="productModalTitle">منتج جديد</h2>
+        <button class="btn btn-secondary btn-sm close-modal" data-modal="productModal" type="button">✕</button>
+      </div>
+      <div id="productModalAlert" class="alert"></div>
+      <form id="productForm">
+        <input id="productIdInput" type="hidden" />
+        <div class="form-group">
+          <label for="productCategorySelect">التصنيف</label>
+          <select id="productCategorySelect" required></select>
+        </div>
+        <div class="form-grid-2">
+          <div class="form-group">
+            <label for="productNameInput">اسم المنتج</label>
+            <input id="productNameInput" type="text" maxlength="150" required />
+          </div>
+          <div class="form-group">
+            <label for="productSkuInput">SKU (اختياري وفريد)</label>
+            <input id="productSkuInput" type="text" maxlength="50" />
+          </div>
+        </div>
+        <div class="form-grid-2">
+          <div class="form-group">
+            <label for="productPriceInput">سعر البيع</label>
+            <input id="productPriceInput" type="number" step="0.01" min="0" required />
+          </div>
+          <div class="form-group">
+            <label for="productMinStockInput">الحد الأدنى للمخزون</label>
+            <input id="productMinStockInput" type="number" step="1" min="0" required />
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="productDescInput">الوصف (اختياري)</label>
+          <textarea id="productDescInput" rows="2" maxlength="500"></textarea>
+        </div>
+        <div class="form-group" id="productActiveGroup" style="display:none;">
+          <label class="checkbox-item">
+            <input id="productIsActiveInput" type="checkbox" checked />
+            منتج نشط (IsActive)
+          </label>
+        </div>
+        <div class="helper-box" style="margin-top:0;">
+          الرصيد الحالي ومتوسط التكلفة يبدآن من <code>0</code> ويتغيران تلقائياً عبر رصيد أول المدة وفواتير الشراء والبيع فقط.
+        </div>
+        <div class="modal-footer">
+          <button class="btn btn-secondary close-modal" data-modal="productModal" type="button">إلغاء</button>
+          <button id="productSubmitBtn" class="btn btn-primary" style="width:auto;" type="submit">حفظ المنتج</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Create Purchase Modal -->
+  <div id="purchaseModal" class="modal-backdrop">
+    <div class="modal-card" style="max-width:640px;">
+      <div class="modal-header">
+        <h2>إنشاء فاتورة شراء (مستلمة بالكامل)</h2>
+        <button class="btn btn-secondary btn-sm close-modal" data-modal="purchaseModal" type="button">✕</button>
+      </div>
+      <div id="purchaseModalAlert" class="alert"></div>
+      <form id="purchaseForm">
+        <div class="form-group">
+          <label for="purchaseSupplierInput">اسم المورد</label>
+          <input id="purchaseSupplierInput" type="text" maxlength="150" required />
+        </div>
+        <div class="form-group">
+          <label>بنود الفاتورة</label>
+          <div id="purchaseLinesContainer"></div>
+          <button id="addPurchaseLineBtn" class="btn btn-secondary btn-sm" type="button">+ إضافة منتج</button>
+        </div>
+        <div class="form-group">
+          <label for="purchaseNotesInput">ملاحظات (اختياري)</label>
+          <textarea id="purchaseNotesInput" rows="2" maxlength="500"></textarea>
+        </div>
+        <div class="modal-footer">
+          <button class="btn btn-secondary close-modal" data-modal="purchaseModal" type="button">إلغاء</button>
+          <button id="purchaseSubmitBtn" class="btn btn-primary" style="width:auto;" type="submit">تأكيد الفاتورة</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Create Opening Stock Modal -->
+  <div id="openingModal" class="modal-backdrop">
+    <div class="modal-card" style="max-width:640px;">
+      <div class="modal-header">
+        <h2>تسجيل رصيد أول المدة (Admin)</h2>
+        <button class="btn btn-secondary btn-sm close-modal" data-modal="openingModal" type="button">✕</button>
+      </div>
+      <div id="openingModalAlert" class="alert"></div>
+      <form id="openingForm">
+        <div class="form-group">
+          <label>الأصناف الافتتاحية</label>
+          <div id="openingLinesContainer"></div>
+          <button id="addOpeningLineBtn" class="btn btn-secondary btn-sm" type="button">+ إضافة منتج</button>
+        </div>
+        <div class="form-group">
+          <label for="openingNotesInput">ملاحظات (اختياري)</label>
+          <textarea id="openingNotesInput" rows="2" maxlength="500"></textarea>
+        </div>
+        <div class="modal-footer">
+          <button class="btn btn-secondary close-modal" data-modal="openingModal" type="button">إلغاء</button>
+          <button id="openingSubmitBtn" class="btn btn-primary" style="width:auto;" type="submit">تأكيد الرصيد الافتتاحي</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Create Sale Modal -->
+  <div id="saleModal" class="modal-backdrop">
+    <div class="modal-card" style="max-width:640px;">
+      <div class="modal-header">
+        <h2>إنشاء فاتورة بيع جديدة</h2>
+        <button class="btn btn-secondary btn-sm close-modal" data-modal="saleModal" type="button">✕</button>
+      </div>
+      <div id="saleModalAlert" class="alert"></div>
+      <form id="saleForm">
+        <div class="form-group">
+          <label for="saleCustomerInput">اسم العميل (اختياري للعميل النقدي)</label>
+          <input id="saleCustomerInput" type="text" maxlength="150" placeholder="عميل نقدي" />
+        </div>
+        <div class="form-group">
+          <label>بنود الفاتورة (الأسعار والتكلفة تُجلب تلقائياً من قاعدة البيانات)</label>
+          <div id="saleLinesContainer"></div>
+          <button id="addSaleLineBtn" class="btn btn-secondary btn-sm" type="button">+ إضافة منتج</button>
+        </div>
+        <div class="form-group">
+          <label for="saleNotesInput">ملاحظات (اختياري)</label>
+          <textarea id="saleNotesInput" rows="2" maxlength="500"></textarea>
+        </div>
+        <div class="modal-footer">
+          <button class="btn btn-secondary close-modal" data-modal="saleModal" type="button">إلغاء</button>
+          <button id="saleSubmitBtn" class="btn btn-primary" style="width:auto;" type="submit">تأكيد البيع</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Document Line Items Details Modal -->
+  <div id="docDetailsModal" class="modal-backdrop">
+    <div class="modal-card" style="max-width:640px;">
+      <div class="modal-header">
+        <h2 id="docDetailsTitle">تفاصيل البنود</h2>
+        <button class="btn btn-secondary btn-sm close-modal" data-modal="docDetailsModal" type="button">✕</button>
+      </div>
+      <div id="docDetailsBody" class="table-wrap"></div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary close-modal" data-modal="docDetailsModal" type="button">إغلاق</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Create Sales Return Modal -->
+  <div id="salesReturnModal" class="modal-backdrop">
+    <div class="modal-card" style="max-width:640px;">
+      <div class="modal-header">
+        <h2>إنشاء مرتجع مبيعات</h2>
+        <button class="btn btn-secondary btn-sm close-modal" data-modal="salesReturnModal" type="button">✕</button>
+      </div>
+      <div id="salesReturnModalAlert" class="alert"></div>
+      <form id="salesReturnForm">
+        <div class="form-group">
+          <label for="returnSaleSelect">اختر فاتورة البيع المؤكدة</label>
+          <select id="returnSaleSelect" required></select>
+        </div>
+        <div class="form-group">
+          <label>حدد الكمية المرتجعة لكل بند</label>
+          <div id="salesReturnItemsContainer"></div>
+        </div>
+        <div class="form-group">
+          <label for="salesReturnNotesInput">ملاحظات (اختياري)</label>
+          <textarea id="salesReturnNotesInput" rows="2" maxlength="500"></textarea>
+        </div>
+        <div class="modal-footer">
+          <button class="btn btn-secondary close-modal" data-modal="salesReturnModal" type="button">إلغاء</button>
+          <button id="salesReturnSubmitBtn" class="btn btn-primary" style="width:auto;" type="submit">تأكيد المرتجع</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Create Purchase Return Modal -->
+  <div id="purchaseReturnModal" class="modal-backdrop">
+    <div class="modal-card" style="max-width:640px;">
+      <div class="modal-header">
+        <h2>إنشاء مرتجع مشتريات</h2>
+        <button class="btn btn-secondary btn-sm close-modal" data-modal="purchaseReturnModal" type="button">✕</button>
+      </div>
+      <div id="purchaseReturnModalAlert" class="alert"></div>
+      <form id="purchaseReturnForm">
+        <div class="form-group">
+          <label for="returnPurchaseSelect">اختر فاتورة الشراء المؤكدة</label>
+          <select id="returnPurchaseSelect" required></select>
+        </div>
+        <div class="form-group">
+          <label>حدد الكمية المرتجعة للمورد</label>
+          <div id="purchaseReturnItemsContainer"></div>
+        </div>
+        <div class="form-group">
+          <label for="purchaseReturnNotesInput">ملاحظات (اختياري)</label>
+          <textarea id="purchaseReturnNotesInput" rows="2" maxlength="500"></textarea>
+        </div>
+        <div class="modal-footer">
+          <button class="btn btn-secondary close-modal" data-modal="purchaseReturnModal" type="button">إلغاء</button>
+          <button id="purchaseReturnSubmitBtn" class="btn btn-primary" style="width:auto;" type="submit">تأكيد المرتجع</button>
+        </div>
+      </form>
+    </div>
+  </div>
 
   <script type="module">
     import { apiRequest, clearAuthSession, getToken } from "./js/api.js";
+    import { initOperationsModule } from "./js/operations.js";
+    import { initAnalyticsAndReturns } from "./js/analyticsAndReturns.js";
 
     if (!getToken()) {
       window.location.href = "login.html";
@@ -80,56 +974,760 @@
       window.location.href = "login.html";
     });
 
-    const alertBox = document.getElementById("alertBox");
+    const globalAlert = document.getElementById("globalAlert");
+    const usersTableBody = document.getElementById("usersTableBody");
+    const userSearchInput = document.getElementById("userSearchInput");
 
-    async function loadDashboard() {
+    let currentUser = null;
+    let isAdmin = false;
+    let allUsers = [];
+    let operationsModule = null;
+    let analyticsModule = null;
+
+    let productsPage = 1;
+    let productsTotalPages = 1;
+    let categoriesPage = 1;
+    let categoriesTotalPages = 1;
+    let activeCategoriesList = [];
+
+    function showGlobalAlert(type, message) {
+      globalAlert.className = `alert ${type === "success" ? "alert-success" : "alert-error"} show`;
+      globalAlert.textContent = message;
+    }
+
+    function clearGlobalAlert() {
+      globalAlert.className = "alert";
+      globalAlert.textContent = "";
+    }
+
+    async function switchSection(sectionId) {
+      clearGlobalAlert();
+      ["overviewSection", "usersSection", "catalogSection", "purchasingSection", "salesSection", "movementsSection", "returnsSection", "reportsSection"].forEach(id => {
+        document.getElementById(id).style.display = id === sectionId ? "block" : "none";
+      });
+      document.querySelectorAll(".sidebar-link[data-section]").forEach(btn => {
+        btn.classList.toggle("active", btn.dataset.section === sectionId);
+      });
+
+      if (sectionId === "catalogSection") {
+        await loadCategoryDropdowns();
+        await loadProducts();
+        await loadCategories();
+      }
+      if (operationsModule) {
+        await operationsModule.onSectionOpened(sectionId);
+      }
+      if (analyticsModule) {
+        await analyticsModule.onSectionOpened(sectionId);
+      }
+    }
+
+    document.querySelectorAll(".sidebar-link[data-section]").forEach(btn => {
+      btn.addEventListener("click", () => switchSection(btn.dataset.section));
+    });
+
+    document.getElementById("goToUsersBtn").addEventListener("click", () => switchSection("usersSection"));
+    document.getElementById("goToCatalogBtn").addEventListener("click", () => switchSection("catalogSection"));
+
+    document.querySelectorAll(".tab-btn[data-tab]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".tab-btn[data-tab]").forEach(b => b.classList.toggle("active", b === btn));
+        document.getElementById("productsTab").style.display = btn.dataset.tab === "productsTab" ? "block" : "none";
+        document.getElementById("categoriesTab").style.display = btn.dataset.tab === "categoriesTab" ? "block" : "none";
+      });
+    });
+
+    document.querySelectorAll(".tab-btn[data-ret-tab]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".tab-btn[data-ret-tab]").forEach(b => b.classList.toggle("active", b === btn));
+        document.getElementById("salesReturnsTab").style.display = btn.dataset.retTab === "salesReturnsTab" ? "block" : "none";
+        document.getElementById("purchaseReturnsTab").style.display = btn.dataset.retTab === "purchaseReturnsTab" ? "block" : "none";
+      });
+    });
+
+    document.querySelectorAll(".tab-btn[data-op-tab]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".tab-btn[data-op-tab]").forEach(b => b.classList.toggle("active", b === btn));
+        document.getElementById("purchasesTab").style.display = btn.dataset.opTab === "purchasesTab" ? "block" : "none";
+        document.getElementById("openingTab").style.display = btn.dataset.opTab === "openingTab" ? "block" : "none";
+      });
+    });
+
+    function openModal(id) {
+      document.getElementById(id).classList.add("open");
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).classList.remove("open");
+    }
+
+    document.querySelectorAll(".close-modal").forEach(btn => {
+      btn.addEventListener("click", () => closeModal(btn.dataset.modal));
+    });
+
+    function createRoleBadges(roles) {
+      const fragment = document.createDocumentFragment();
+      (roles || []).forEach(role => {
+        const badge = document.createElement("span");
+        badge.className = `badge ${role === "Admin" ? "badge-admin" : "badge-manager"}`;
+        badge.textContent = role;
+        fragment.appendChild(badge);
+      });
+      return fragment;
+    }
+
+    // ==================== USERS ====================
+    function renderUsersTable() {
+      const term = userSearchInput.value.trim().toLowerCase();
+      const filtered = allUsers.filter(u =>
+        !term ||
+        u.displayName.toLowerCase().includes(term) ||
+        u.userName.toLowerCase().includes(term) ||
+        u.email.toLowerCase().includes(term)
+      );
+
+      document.getElementById("kpiTotalUsers").textContent = allUsers.length;
+      document.getElementById("kpiActiveUsers").textContent = allUsers.filter(u => u.isActive && !u.isLocked).length;
+      document.getElementById("kpiLockedUsers").textContent = allUsers.filter(u => u.isLocked).length;
+      document.getElementById("kpiUnconfirmedUsers").textContent = allUsers.filter(u => !u.emailConfirmed).length;
+
+      usersTableBody.replaceChildren();
+
+      filtered.forEach(u => {
+        const tr = document.createElement("tr");
+
+        const tdName = document.createElement("td");
+        tdName.textContent = u.displayName;
+
+        const tdUser = document.createElement("td");
+        const code = document.createElement("code");
+        code.textContent = u.userName;
+        tdUser.appendChild(code);
+
+        const tdEmail = document.createElement("td");
+        tdEmail.textContent = u.email;
+
+        const tdRoles = document.createElement("td");
+        tdRoles.appendChild(createRoleBadges(u.roles || [u.role]));
+
+        const tdEmailConfirmed = document.createElement("td");
+        const emailBadge = document.createElement("span");
+        emailBadge.className = `badge ${u.emailConfirmed ? "badge-active" : "badge-warning"}`;
+        emailBadge.textContent = u.emailConfirmed ? "مؤكد" : "بانتظار التأكيد";
+        tdEmailConfirmed.appendChild(emailBadge);
+
+        const tdStatus = document.createElement("td");
+        const activeBadge = document.createElement("span");
+        activeBadge.className = `badge ${u.isActive ? "badge-active" : "badge-inactive"}`;
+        activeBadge.textContent = u.isActive ? "نشط" : "معطل";
+        tdStatus.appendChild(activeBadge);
+
+        if (u.isLocked) {
+          const lockBadge = document.createElement("span");
+          lockBadge.className = "badge badge-inactive";
+          lockBadge.textContent = "مقفول (Locked)";
+          tdStatus.appendChild(lockBadge);
+        }
+
+        const tdActions = document.createElement("td");
+        const actionsDiv = document.createElement("div");
+        actionsDiv.className = "actions-cell";
+
+        const editBtn = document.createElement("button");
+        editBtn.type = "button";
+        editBtn.className = "btn btn-secondary btn-sm";
+        editBtn.textContent = "تعديل";
+        editBtn.addEventListener("click", () => openEditUserModal(u));
+
+        const rolesBtn = document.createElement("button");
+        rolesBtn.type = "button";
+        rolesBtn.className = "btn btn-secondary btn-sm";
+        rolesBtn.textContent = "الأدوار";
+        rolesBtn.addEventListener("click", () => openRolesModal(u));
+
+        const lockBtn = document.createElement("button");
+        lockBtn.type = "button";
+        lockBtn.className = `btn btn-sm ${u.isLocked ? "btn-success" : "btn-danger"}`;
+        lockBtn.textContent = u.isLocked ? "فك القفل" : "قفل";
+        if (currentUser && u.id === currentUser.id && !u.isLocked) {
+          lockBtn.disabled = true;
+          lockBtn.title = "لا يمكنك قفل حسابك الحالي";
+        } else {
+          lockBtn.addEventListener("click", () => toggleUserLock(u));
+        }
+
+        actionsDiv.append(editBtn, rolesBtn, lockBtn);
+        tdActions.appendChild(actionsDiv);
+
+        tr.append(tdName, tdUser, tdEmail, tdRoles, tdEmailConfirmed, tdStatus, tdActions);
+        usersTableBody.appendChild(tr);
+      });
+    }
+
+    async function loadUsers() {
+      allUsers = await apiRequest("/api/auth/users");
+      renderUsersTable();
+    }
+
+    function openEditUserModal(user) {
+      document.getElementById("editModalAlert").className = "alert";
+      document.getElementById("editUserId").value = user.id;
+      document.getElementById("editDisplayName").value = user.displayName;
+      document.getElementById("editUserName").value = user.userName;
+      document.getElementById("editEmail").value = user.email;
+      document.getElementById("editIsActive").checked = user.isActive;
+      openModal("editUserModal");
+    }
+
+    function openRolesModal(user) {
+      document.getElementById("rolesModalAlert").className = "alert";
+      document.getElementById("rolesModalTitle").textContent = `أدوار المستخدم: ${user.userName}`;
+      document.getElementById("rolesUserId").value = user.id;
+      const userRoles = user.roles || [];
+      document.querySelectorAll('#assignRolesGroup input[type="checkbox"]').forEach(cb => {
+        cb.checked = userRoles.includes(cb.value);
+      });
+      openModal("rolesModal");
+    }
+
+    async function toggleUserLock(user) {
+      clearGlobalAlert();
+      const action = user.isLocked ? "unlock" : "lock";
+      const label = user.isLocked ? "فك قفل" : "قفل";
+      if (!confirm(`هل أنت متأكد من ${label} حساب "${user.userName}"؟`)) return;
+
       try {
-        const me = await apiRequest("/api/auth/me");
-        document.getElementById("welcomeTitle").textContent = `أهلاً، ${me.displayName}`;
-        document.getElementById("meUserName").textContent = me.userName;
-        document.getElementById("meEmail").textContent = me.email;
-        document.getElementById("meRole").innerHTML =
-          `<span class="badge ${me.role === "Admin" ? "badge-admin" : "badge-manager"}">${me.role}</span>`;
-        document.getElementById("meStatus").innerHTML =
-          `<span class="badge ${me.isActive ? "badge-active" : "badge-inactive"}">${me.isActive ? "نشط" : "معطل"}</span>`;
+        const res = await apiRequest(`/api/auth/users/${encodeURIComponent(user.id)}/${action}`, {
+          method: "PATCH",
+        });
+        showGlobalAlert("success", res.message || "تم تحديث حالة الحساب بنجاح.");
+        await loadUsers();
+      } catch (err) {
+        showGlobalAlert("error", err.message || "تعذر تحديث حالة القفل.");
+      }
+    }
 
-        if (me.role === "Admin") {
-          document.getElementById("registerNav").style.display = "inline-block";
-          document.getElementById("addUserBtn").style.display = "inline-flex";
-          document.getElementById("usersSection").style.display = "block";
+    document.getElementById("openCreateUserModalBtn").addEventListener("click", () => {
+      document.getElementById("createModalAlert").className = "alert";
+      document.getElementById("createUserForm").reset();
+      document.querySelector('#createRolesGroup input[value="Manager"]').checked = true;
+      openModal("createUserModal");
+    });
 
-          const users = await apiRequest("/api/auth/users");
-          const tbody = document.getElementById("usersTableBody");
-          tbody.replaceChildren();
-          users.forEach(u => {
-            const tr = document.createElement("tr");
+    document.getElementById("createUserForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const modalAlert = document.getElementById("createModalAlert");
+      modalAlert.className = "alert";
+      const roles = Array.from(document.querySelectorAll('#createRolesGroup input:checked')).map(cb => cb.value);
+      if (roles.length === 0) {
+        modalAlert.className = "alert alert-error show";
+        modalAlert.textContent = "اختر دوراً واحداً على الأقل.";
+        return;
+      }
 
-            const tdName = document.createElement("td");
-            tdName.textContent = u.displayName;
+      const btn = document.getElementById("createSubmitBtn");
+      btn.disabled = true;
+      try {
+        const created = await apiRequest("/api/auth/register", {
+          method: "POST",
+          body: JSON.stringify({
+            displayName: document.getElementById("createDisplayName").value.trim(),
+            userName: document.getElementById("createUserName").value.trim(),
+            email: document.getElementById("createEmail").value.trim(),
+            roles,
+            password: document.getElementById("createPassword").value,
+          }),
+        });
+        closeModal("createUserModal");
+        showGlobalAlert("success", `تم إنشاء "${created.userName}" وإرسال رسالة التفعيل إلى ${created.email}.`);
+        await loadUsers();
+      } catch (err) {
+        modalAlert.className = "alert alert-error show";
+        modalAlert.textContent = err.message || "تعذر إنشاء المستخدم.";
+      } finally {
+        btn.disabled = false;
+      }
+    });
 
-            const tdUser = document.createElement("td");
-            const code = document.createElement("code");
-            code.textContent = u.userName;
-            tdUser.appendChild(code);
+    document.getElementById("editUserForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const modalAlert = document.getElementById("editModalAlert");
+      modalAlert.className = "alert";
+      const id = document.getElementById("editUserId").value;
+      const btn = document.getElementById("editSubmitBtn");
+      btn.disabled = true;
+      try {
+        const updated = await apiRequest(`/api/auth/users/${encodeURIComponent(id)}`, {
+          method: "PUT",
+          body: JSON.stringify({
+            displayName: document.getElementById("editDisplayName").value.trim(),
+            userName: document.getElementById("editUserName").value.trim(),
+            email: document.getElementById("editEmail").value.trim(),
+            isActive: document.getElementById("editIsActive").checked,
+          }),
+        });
+        closeModal("editUserModal");
+        showGlobalAlert("success", `تم تحديث بيانات "${updated.userName}" بنجاح.`);
+        await loadUsers();
+      } catch (err) {
+        modalAlert.className = "alert alert-error show";
+        modalAlert.textContent = err.message || "تعذر حفظ التعديلات.";
+      } finally {
+        btn.disabled = false;
+      }
+    });
 
-            const tdEmail = document.createElement("td");
-            tdEmail.textContent = u.email;
+    document.getElementById("rolesForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const modalAlert = document.getElementById("rolesModalAlert");
+      modalAlert.className = "alert";
+      const id = document.getElementById("rolesUserId").value;
+      const roles = Array.from(document.querySelectorAll('#assignRolesGroup input:checked')).map(cb => cb.value);
+      if (roles.length === 0) {
+        modalAlert.className = "alert alert-error show";
+        modalAlert.textContent = "يجب اختيار دور واحد على الأقل.";
+        return;
+      }
 
-            const tdRole = document.createElement("td");
-            const roleBadge = document.createElement("span");
-            roleBadge.className = `badge ${u.role === "Admin" ? "badge-admin" : "badge-manager"}`;
-            roleBadge.textContent = u.role;
-            tdRole.appendChild(roleBadge);
+      const btn = document.getElementById("rolesSubmitBtn");
+      btn.disabled = true;
+      try {
+        const updated = await apiRequest(`/api/auth/users/${encodeURIComponent(id)}/roles`, {
+          method: "PUT",
+          body: JSON.stringify({ roles }),
+        });
+        closeModal("rolesModal");
+        showGlobalAlert("success", `تم تحديث أدوار "${updated.userName}" إلى: ${updated.roles.join(", ")}.`);
+        await loadUsers();
+      } catch (err) {
+        modalAlert.className = "alert alert-error show";
+        modalAlert.textContent = err.message || "تعذر تحديث الأدوار.";
+      } finally {
+        btn.disabled = false;
+      }
+    });
 
-            const tdStatus = document.createElement("td");
-            const statusBadge = document.createElement("span");
-            statusBadge.className = `badge ${u.isActive ? "badge-active" : "badge-inactive"}`;
-            statusBadge.textContent = u.isActive ? "نشط" : "معطل";
-            tdStatus.appendChild(statusBadge);
+    userSearchInput.addEventListener("input", renderUsersTable);
+    document.getElementById("refreshUsersBtn").addEventListener("click", loadUsers);
 
-            tr.append(tdName, tdUser, tdEmail, tdRole, tdStatus);
-            tbody.appendChild(tr);
-          });
+    // ==================== CATEGORIES & PRODUCTS ====================
+    async function loadCategoryDropdowns() {
+      const data = await apiRequest("/api/categories?pageNumber=1&pageSize=100");
+      activeCategoriesList = data.items || [];
+
+      const filterSelect = document.getElementById("productCategoryFilter");
+      const currentFilterVal = filterSelect.value;
+      filterSelect.replaceChildren();
+      const allOpt = document.createElement("option");
+      allOpt.value = "";
+      allOpt.textContent = "كل التصنيفات";
+      filterSelect.appendChild(allOpt);
+
+      const modalSelect = document.getElementById("productCategorySelect");
+      modalSelect.replaceChildren();
+
+      activeCategoriesList.forEach(c => {
+        const opt1 = document.createElement("option");
+        opt1.value = String(c.categoryId);
+        opt1.textContent = c.isActive ? c.name : `${c.name} (معطل)`;
+        filterSelect.appendChild(opt1);
+
+        if (c.isActive) {
+          const opt2 = document.createElement("option");
+          opt2.value = String(c.categoryId);
+          opt2.textContent = c.name;
+          modalSelect.appendChild(opt2);
+        }
+      });
+
+      filterSelect.value = currentFilterVal;
+    }
+
+    async function loadCategories() {
+      const search = document.getElementById("categorySearchInput").value.trim();
+      const params = new URLSearchParams({ pageNumber: String(categoriesPage), pageSize: "10" });
+      if (search) params.set("search", search);
+
+      const res = await apiRequest(`/api/categories?${params.toString()}`);
+      categoriesTotalPages = Math.max(1, res.totalPages || 1);
+      document.getElementById("categoriesPaginationInfo").textContent =
+        `صفحة ${res.pageNumber} من ${categoriesTotalPages} (الإجمالي: ${res.totalCount})`;
+      document.getElementById("categoriesPrevBtn").disabled = res.pageNumber <= 1;
+      document.getElementById("categoriesNextBtn").disabled = res.pageNumber >= categoriesTotalPages;
+
+      const tbody = document.getElementById("categoriesTableBody");
+      tbody.replaceChildren();
+
+      (res.items || []).forEach(c => {
+        const tr = document.createElement("tr");
+
+        const tdName = document.createElement("td");
+        tdName.textContent = c.name;
+
+        const tdDesc = document.createElement("td");
+        tdDesc.textContent = c.description || "-";
+
+        const tdCount = document.createElement("td");
+        tdCount.textContent = String(c.productsCount);
+
+        const tdStatus = document.createElement("td");
+        const badge = document.createElement("span");
+        badge.className = `badge ${c.isActive ? "badge-active" : "badge-inactive"}`;
+        badge.textContent = c.isActive ? "نشط" : "معطل";
+        tdStatus.appendChild(badge);
+
+        tr.append(tdName, tdDesc, tdCount, tdStatus);
+
+        if (isAdmin) {
+          const tdActions = document.createElement("td");
+          const actionsDiv = document.createElement("div");
+          actionsDiv.className = "actions-cell";
+
+          const editBtn = document.createElement("button");
+          editBtn.type = "button";
+          editBtn.className = "btn btn-secondary btn-sm";
+          editBtn.textContent = "تعديل";
+          editBtn.addEventListener("click", () => openEditCategoryModal(c));
+
+          const toggleBtn = document.createElement("button");
+          toggleBtn.type = "button";
+          toggleBtn.className = `btn btn-sm ${c.isActive ? "btn-danger" : "btn-success"}`;
+          toggleBtn.textContent = c.isActive ? "تعطيل" : "تفعيل";
+          toggleBtn.addEventListener("click", () => toggleCategoryActive(c));
+
+          const delBtn = document.createElement("button");
+          delBtn.type = "button";
+          delBtn.className = "btn btn-danger btn-sm";
+          delBtn.textContent = "حذف";
+          delBtn.addEventListener("click", () => deleteCategory(c));
+
+          actionsDiv.append(editBtn, toggleBtn, delBtn);
+          tdActions.appendChild(actionsDiv);
+          tr.appendChild(tdActions);
+        }
+
+        tbody.appendChild(tr);
+      });
+    }
+
+    async function loadProducts() {
+      const search = document.getElementById("productSearchInput").value.trim();
+      const catId = document.getElementById("productCategoryFilter").value;
+      const lowOnly = document.getElementById("lowStockOnlyFilter").checked;
+
+      const params = new URLSearchParams({ pageNumber: String(productsPage), pageSize: "10" });
+      if (search) params.set("search", search);
+      if (catId) params.set("categoryId", catId);
+      if (lowOnly) params.set("lowStockOnly", "true");
+
+      const res = await apiRequest(`/api/products?${params.toString()}`);
+      productsTotalPages = Math.max(1, res.totalPages || 1);
+      document.getElementById("productsPaginationInfo").textContent =
+        `صفحة ${res.pageNumber} من ${productsTotalPages} (الإجمالي: ${res.totalCount})`;
+      document.getElementById("productsPrevBtn").disabled = res.pageNumber <= 1;
+      document.getElementById("productsNextBtn").disabled = res.pageNumber >= productsTotalPages;
+
+      const tbody = document.getElementById("productsTableBody");
+      tbody.replaceChildren();
+
+      (res.items || []).forEach(p => {
+        const tr = document.createElement("tr");
+
+        const tdName = document.createElement("td");
+        tdName.textContent = p.name;
+
+        const tdSku = document.createElement("td");
+        if (p.sku) {
+          const code = document.createElement("code");
+          code.textContent = p.sku;
+          tdSku.appendChild(code);
+        } else {
+          tdSku.textContent = "-";
+        }
+
+        const tdCat = document.createElement("td");
+        tdCat.textContent = p.categoryName;
+
+        const tdPrice = document.createElement("td");
+        tdPrice.textContent = Number(p.sellingPrice).toFixed(2);
+
+        const tdCost = document.createElement("td");
+        tdCost.textContent = Number(p.averageCost).toFixed(4);
+
+        const tdStock = document.createElement("td");
+        const stockText = document.createElement("span");
+        stockText.textContent = `${p.currentStock} / ${p.minimumStockLevel} `;
+        tdStock.appendChild(stockText);
+        if (p.isLowStock) {
+          const lowBadge = document.createElement("span");
+          lowBadge.className = "badge badge-warning";
+          lowBadge.textContent = "نواقص";
+          tdStock.appendChild(lowBadge);
+        }
+
+        const tdStatus = document.createElement("td");
+        const badge = document.createElement("span");
+        badge.className = `badge ${p.isActive ? "badge-active" : "badge-inactive"}`;
+        badge.textContent = p.isActive ? "نشط" : "معطل";
+        tdStatus.appendChild(badge);
+
+        tr.append(tdName, tdSku, tdCat, tdPrice, tdCost, tdStock, tdStatus);
+
+        if (isAdmin) {
+          const tdActions = document.createElement("td");
+          const actionsDiv = document.createElement("div");
+          actionsDiv.className = "actions-cell";
+
+          const editBtn = document.createElement("button");
+          editBtn.type = "button";
+          editBtn.className = "btn btn-secondary btn-sm";
+          editBtn.textContent = "تعديل";
+          editBtn.addEventListener("click", () => openEditProductModal(p));
+
+          const toggleBtn = document.createElement("button");
+          toggleBtn.type = "button";
+          toggleBtn.className = `btn btn-sm ${p.isActive ? "btn-danger" : "btn-success"}`;
+          toggleBtn.textContent = p.isActive ? "تعطيل" : "تفعيل";
+          toggleBtn.addEventListener("click", () => toggleProductActive(p));
+
+          const delBtn = document.createElement("button");
+          delBtn.type = "button";
+          delBtn.className = "btn btn-danger btn-sm";
+          delBtn.textContent = "حذف";
+          delBtn.addEventListener("click", () => deleteProduct(p));
+
+          actionsDiv.append(editBtn, toggleBtn, delBtn);
+          tdActions.appendChild(actionsDiv);
+          tr.appendChild(tdActions);
+        }
+
+        tbody.appendChild(tr);
+      });
+    }
+
+    function openCreateCategoryModal() {
+      document.getElementById("categoryModalAlert").className = "alert";
+      document.getElementById("categoryModalTitle").textContent = "تصنيف جديد";
+      document.getElementById("categoryForm").reset();
+      document.getElementById("categoryIdInput").value = "";
+      document.getElementById("categoryActiveGroup").style.display = "none";
+      openModal("categoryModal");
+    }
+
+    function openEditCategoryModal(cat) {
+      document.getElementById("categoryModalAlert").className = "alert";
+      document.getElementById("categoryModalTitle").textContent = `تعديل تصنيف: ${cat.name}`;
+      document.getElementById("categoryIdInput").value = String(cat.categoryId);
+      document.getElementById("categoryNameInput").value = cat.name;
+      document.getElementById("categoryDescInput").value = cat.description || "";
+      document.getElementById("categoryIsActiveInput").checked = cat.isActive;
+      document.getElementById("categoryActiveGroup").style.display = "block";
+      openModal("categoryModal");
+    }
+
+    async function toggleCategoryActive(cat) {
+      clearGlobalAlert();
+      const action = cat.isActive ? "deactivate" : "activate";
+      try {
+        await apiRequest(`/api/categories/${cat.categoryId}/${action}`, { method: "PATCH" });
+        showGlobalAlert("success", `تم تحديث حالة التصنيف "${cat.name}".`);
+        await loadCategoryDropdowns();
+        await loadCategories();
+      } catch (err) {
+        showGlobalAlert("error", err.message);
+      }
+    }
+
+    async function deleteCategory(cat) {
+      clearGlobalAlert();
+      if (!confirm(`هل أنت متأكد من حذف التصنيف "${cat.name}"؟`)) return;
+      try {
+        await apiRequest(`/api/categories/${cat.categoryId}`, { method: "DELETE" });
+        showGlobalAlert("success", `تم حذف التصنيف "${cat.name}".`);
+        await loadCategoryDropdowns();
+        await loadCategories();
+      } catch (err) {
+        showGlobalAlert("error", err.message);
+      }
+    }
+
+    function openCreateProductModal() {
+      document.getElementById("productModalAlert").className = "alert";
+      document.getElementById("productModalTitle").textContent = "منتج جديد";
+      document.getElementById("productForm").reset();
+      document.getElementById("productIdInput").value = "";
+      document.getElementById("productActiveGroup").style.display = "none";
+      openModal("productModal");
+    }
+
+    function openEditProductModal(p) {
+      document.getElementById("productModalAlert").className = "alert";
+      document.getElementById("productModalTitle").textContent = `تعديل منتج: ${p.name}`;
+      document.getElementById("productIdInput").value = String(p.productId);
+      document.getElementById("productCategorySelect").value = String(p.categoryId);
+      document.getElementById("productNameInput").value = p.name;
+      document.getElementById("productSkuInput").value = p.sku || "";
+      document.getElementById("productPriceInput").value = String(p.sellingPrice);
+      document.getElementById("productMinStockInput").value = String(p.minimumStockLevel);
+      document.getElementById("productDescInput").value = p.description || "";
+      document.getElementById("productIsActiveInput").checked = p.isActive;
+      document.getElementById("productActiveGroup").style.display = "block";
+      openModal("productModal");
+    }
+
+    async function toggleProductActive(p) {
+      clearGlobalAlert();
+      const action = p.isActive ? "deactivate" : "activate";
+      try {
+        await apiRequest(`/api/products/${p.productId}/${action}`, { method: "PATCH" });
+        showGlobalAlert("success", `تم تحديث حالة المنتج "${p.name}".`);
+        await loadProducts();
+      } catch (err) {
+        showGlobalAlert("error", err.message);
+      }
+    }
+
+    async function deleteProduct(p) {
+      clearGlobalAlert();
+      if (!confirm(`هل أنت متأكد من حذف المنتج "${p.name}"؟`)) return;
+      try {
+        await apiRequest(`/api/products/${p.productId}`, { method: "DELETE" });
+        showGlobalAlert("success", `تم حذف المنتج "${p.name}".`);
+        await loadProducts();
+        await loadCategories();
+      } catch (err) {
+        showGlobalAlert("error", err.message);
+      }
+    }
+
+    document.getElementById("openCreateCategoryBtn").addEventListener("click", openCreateCategoryModal);
+    document.getElementById("openCreateProductBtn").addEventListener("click", openCreateProductModal);
+
+    document.getElementById("categoryForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const modalAlert = document.getElementById("categoryModalAlert");
+      modalAlert.className = "alert";
+      const id = document.getElementById("categoryIdInput").value;
+      const btn = document.getElementById("categorySubmitBtn");
+      btn.disabled = true;
+
+      try {
+        const body = {
+          name: document.getElementById("categoryNameInput").value.trim(),
+          description: document.getElementById("categoryDescInput").value.trim() || null,
+        };
+        if (id) {
+          body.isActive = document.getElementById("categoryIsActiveInput").checked;
+          await apiRequest(`/api/categories/${id}`, { method: "PUT", body: JSON.stringify(body) });
+          showGlobalAlert("success", "تم تعديل التصنيف بنجاح.");
+        } else {
+          await apiRequest("/api/categories", { method: "POST", body: JSON.stringify(body) });
+          showGlobalAlert("success", "تم إضافة التصنيف بنجاح.");
+        }
+        closeModal("categoryModal");
+        await loadCategoryDropdowns();
+        await loadCategories();
+        await loadProducts();
+      } catch (err) {
+        modalAlert.className = "alert alert-error show";
+        modalAlert.textContent = err.message || "تعذر حفظ التصنيف.";
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    document.getElementById("productForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const modalAlert = document.getElementById("productModalAlert");
+      modalAlert.className = "alert";
+      const id = document.getElementById("productIdInput").value;
+      const btn = document.getElementById("productSubmitBtn");
+      btn.disabled = true;
+
+      try {
+        const body = {
+          categoryId: Number(document.getElementById("productCategorySelect").value),
+          name: document.getElementById("productNameInput").value.trim(),
+          sku: document.getElementById("productSkuInput").value.trim() || null,
+          description: document.getElementById("productDescInput").value.trim() || null,
+          sellingPrice: Number(document.getElementById("productPriceInput").value),
+          minimumStockLevel: Number(document.getElementById("productMinStockInput").value),
+        };
+        if (id) {
+          body.isActive = document.getElementById("productIsActiveInput").checked;
+          await apiRequest(`/api/products/${id}`, { method: "PUT", body: JSON.stringify(body) });
+          showGlobalAlert("success", "تم تعديل المنتج بنجاح.");
+        } else {
+          await apiRequest("/api/products", { method: "POST", body: JSON.stringify(body) });
+          showGlobalAlert("success", "تم إضافة المنتج بنجاح.");
+        }
+        closeModal("productModal");
+        await loadProducts();
+        await loadCategories();
+      } catch (err) {
+        modalAlert.className = "alert alert-error show";
+        modalAlert.textContent = err.message || "تعذر حفظ المنتج.";
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    document.getElementById("productSearchInput").addEventListener("input", () => { productsPage = 1; loadProducts(); });
+    document.getElementById("productCategoryFilter").addEventListener("change", () => { productsPage = 1; loadProducts(); });
+    document.getElementById("lowStockOnlyFilter").addEventListener("change", () => { productsPage = 1; loadProducts(); });
+    document.getElementById("refreshProductsBtn").addEventListener("click", loadProducts);
+    document.getElementById("productsPrevBtn").addEventListener("click", () => { if (productsPage > 1) { productsPage--; loadProducts(); } });
+    document.getElementById("productsNextBtn").addEventListener("click", () => { if (productsPage < productsTotalPages) { productsPage++; loadProducts(); } });
+
+    document.getElementById("categorySearchInput").addEventListener("input", () => { categoriesPage = 1; loadCategories(); });
+    document.getElementById("refreshCategoriesBtn").addEventListener("click", loadCategories);
+    document.getElementById("categoriesPrevBtn").addEventListener("click", () => { if (categoriesPage > 1) { categoriesPage--; loadCategories(); } });
+    document.getElementById("categoriesNextBtn").addEventListener("click", () => { if (categoriesPage < categoriesTotalPages) { categoriesPage++; loadCategories(); } });
+
+    // ==================== INIT ====================
+    async function init() {
+      try {
+        currentUser = await apiRequest("/api/auth/me");
+        document.getElementById("welcomeTitle").textContent = `أهلاً، ${currentUser.displayName}`;
+        document.getElementById("topUserInfo").textContent = `${currentUser.displayName} (${(currentUser.roles || []).join(", ")})`;
+        document.getElementById("meUserName").textContent = currentUser.userName;
+        document.getElementById("meEmail").textContent = currentUser.email;
+
+        const meRolesEl = document.getElementById("meRoles");
+        meRolesEl.replaceChildren(createRoleBadges(currentUser.roles || [currentUser.role]));
+
+        const meStatusEl = document.getElementById("meStatus");
+        const statusBadge = document.createElement("span");
+        statusBadge.className = `badge ${currentUser.isActive && !currentUser.isLocked ? "badge-active" : "badge-inactive"}`;
+        statusBadge.textContent = currentUser.isLocked ? "مقفول" : currentUser.isActive ? "نشط" : "معطل";
+        meStatusEl.replaceChildren(statusBadge);
+
+        isAdmin = (currentUser.roles || []).includes("Admin");
+        operationsModule = initOperationsModule({
+          isAdmin,
+          showGlobalAlert,
+          clearGlobalAlert,
+          openModal,
+          closeModal
+        });
+        analyticsModule = initAnalyticsAndReturns({
+          isAdmin,
+          showGlobalAlert,
+          clearGlobalAlert,
+          openModal,
+          closeModal
+        });
+
+        if (isAdmin) {
+          document.getElementById("navUsersBtn").style.display = "flex";
+          document.getElementById("goToUsersBtn").style.display = "inline-flex";
+          document.getElementById("catalogAdminActions").style.display = "flex";
+          document.getElementById("navMovementsBtn").style.display = "flex";
+          document.getElementById("openCreateOpeningBtn").style.display = "inline-flex";
+          document.getElementById("openingTabBtn").style.display = "inline-block";
+          await Promise.all([loadUsers(), analyticsModule.loadDashboardOverview()]);
+        } else {
+          document.querySelectorAll(".admin-only-col").forEach(el => { el.style.display = "none"; });
         }
       } catch (err) {
         if (err.status === 401) {
@@ -137,12 +1735,11 @@
           window.location.href = "login.html";
           return;
         }
-        alertBox.textContent = err.message || "حدث خطأ أثناء تحميل البيانات.";
-        alertBox.classList.add("show");
+        showGlobalAlert("error", err.message || "حدث خطأ أثناء تحميل بيانات لوحة التحكم.");
       }
     }
 
-    loadDashboard();
+    init();
   </script>
 </body>
 </html>

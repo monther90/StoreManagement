@@ -1,6 +1,8 @@
 using System.Net;
 using System.Text.Json;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+using StoreManagement.Common.Exceptions;
 
 namespace StoreManagement.Common.Middleware;
 
@@ -44,6 +46,7 @@ public class GlobalExceptionMiddleware
         {
             UnauthorizedAccessException => (HttpStatusCode.Unauthorized, "Unauthorized"),
             KeyNotFoundException => (HttpStatusCode.NotFound, "Resource not found"),
+            ConflictException or DbUpdateConcurrencyException => (HttpStatusCode.Conflict, "Conflict"),
             ArgumentException or InvalidOperationException => (HttpStatusCode.BadRequest, "Invalid request"),
             _ => (HttpStatusCode.InternalServerError, "An unexpected error occurred")
         };

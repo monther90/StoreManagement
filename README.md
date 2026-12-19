@@ -28,14 +28,13 @@
 
 | المرحلة | الوصف | الحالة |
 |---|---|---|
-| **0. Setup & Repo Governance** | تجهيز السوليوشن، الـ GitHub Flow، قواعد الحماية، والـ CI | 🔄 جاري التنفيذ |
-| **1. Core & Database Foundation** | إعداد EF Core + SQL Server LocalDB + Identity + JWT + First Migration | ⏳ قادم |
-| **2. Master Data** | إدارة التصنيفات (`Categories`) والمنتجات (`Products`) | ⏳ قادم |
-| **3. Opening Stock & Movements** | وثيقة رصيد أول المدة وأساسيات `StockMovements` | ⏳ قادم |
-| **4. Purchases & Costing** | فواتير الشراء وحساب `Moving Weighted Average` | ⏳ قادم |
-| **5. Sales & Concurrency** | فواتير البيع، حماية المخزون من السالب، وتثبيت `COGS` | ⏳ قادم |
-| **6. Returns & Cancellation** | مرتجعات البيع والشراء وإلغاء فواتير البيع/الشراء | ⏳ قادم |
-| **7. Reports & Handover** | تقارير المخزون والنواقص والمبيعات + اختبارات التكامل + OpenAPI | ⏳ قادم |
+| **0. Setup & Repo Governance** | تجهيز السوليوشن، الـ GitHub Flow، قواعد الحماية، والـ CI | ✅ مكتمل |
+| **1. Core, Auth & User Management** | EF Core LocalDB + Identity + JWT + تأكيد الإيميل + إدارة المستخدمين والأدوار والقفل | ✅ مكتمل |
+| **2. Master Data** | CRUD كامل للتصنيفات (`Categories`) والمنتجات (`Products`) وفلتر النواقص | ✅ مكتمل |
+| **3. Opening Stock, Purchases & Ledger** | رصيد أول المدة + المشتريات + `Moving Weighted Average` + `StockMovements` | ✅ مكتمل |
+| **4. Sales, COGS & Cancellation** | فواتير البيع + حماية المخزون السالب + `COGS` + إلغاء البيع والشراء | ✅ مكتمل |
+| **5. Sales & Purchase Returns** | مرتجعات المبيعات والمشتريات مع التحقق من الكميات المتبقية | ✅ مكتمل |
+| **6. Admin Dashboard, Charts & Tests** | إحصائيات الداشبورد + رسوم بيانية للمخزون والنواقص + التقارير + `StoreManagement.Tests` | ✅ مكتمل |
 
 ---
 
@@ -94,6 +93,12 @@ git checkout develop
 cd StoreManagement
 dotnet user-secrets set "Jwt:Key" "ReplaceWithASecureDevelopmentSecretKeyAtLeast32Chars!"
 dotnet user-secrets set "SeedAdmin:Password" "Admin@12345"
+
+# إعدادات إرسال إيميلات التأكيد عبر Gmail SMTP (App Password)
+dotnet user-secrets set "Email:Username" "your-gmail@gmail.com"
+dotnet user-secrets set "Email:FromEmail" "your-gmail@gmail.com"
+dotnet user-secrets set "Email:Password" "your-16-char-gmail-app-password"
+
 dotnet ef database update
 ```
 
@@ -123,26 +128,30 @@ StoreManagement/
 │   └── pull_request_template.md# قالب إلزامي لأي Pull Request
 ├── docs/
 │   └── ERD_V1.png              # مخطط قاعدة البيانات النهائي المعتمد
-├── frontend/                   # واجهات مبدئية (Login, Register, Dashboard) مربوطة بالـ REST API
+├── frontend/                   # واجهة Admin & Manager متكاملة (Auth, Catalog, Sales/Purchases, Returns, Reports & Chart.js)
 │   ├── css/style.css
 │   ├── js/api.js
+│   ├── js/operations.js
+│   ├── js/analyticsAndReturns.js
 │   ├── login.html
 │   ├── register.html
+│   ├── confirm-email.html
 │   └── dashboard.html
 ├── StoreManagement/            # مشروع الـ ASP.NET Core Web API
-│   ├── Common/                 # Constants (AppRoles), Options (JwtSettings), Middleware
-│   ├── Controllers/            # REST API Controllers (/api/auth, /api/health, ...)
+│   ├── Common/                 # Constants, Exceptions, Helpers, Middleware, Options, Pagination
+│   ├── Controllers/            # Auth, Categories, Products, OpeningStocks, Purchases, Sales, Returns, Inventory, Dashboard, Reports
 │   ├── Data/                   # AppDbContext, Migrations, Seed (IdentitySeeder)
 │   ├── DTOs/                   # Request / Response DTOs لكل موديول
 │   ├── Enums/                  # DocumentStatus, MovementType
 │   ├── Models/                 # 14 Entity بالـ Data Annotations
 │   ├── Repository/             # IGenericRepository<T>, GenericRepository<T>, IUnitOfWork, UnitOfWork
-│   ├── Services/               # Business Services (Auth, Categories, Products, ...)
+│   ├── Services/               # Auth, Email, Categories, Products, OpeningStocks, Purchases, Sales, Returns, Inventory, Dashboard, Reports
 │   ├── Properties/
 │   ├── Program.cs
 │   ├── StoreManagement.csproj
 │   ├── appsettings.json
 │   └── appsettings.Development.json
+├── StoreManagement.Tests/      # اختبارات xUnit (SQLite in-memory) لقواعد العمل والمخزون والإحصائيات
 ├── StoreManagement.slnx        # ملف السوليوشن
 ├── project_plan.md             # عقد المشروع الكامل والـ ERD (V1.0 / V1.1)
 ├── .gitignore
